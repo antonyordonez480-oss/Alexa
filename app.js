@@ -133,7 +133,6 @@ if (audio && btnMusica) {
 const TOTAL_PAGINAS = 13;
 let paginaActual = 0;
 let timerId = null;
-let cuentaCineId = null;
 
 const contenedor = document.getElementById("pagina-contenedor");
 const escenarioFinal = document.getElementById("escenario-final");
@@ -162,7 +161,6 @@ const estado = {
 
 function limpiarTimers() {
   if (timerId) { clearInterval(timerId); timerId = null; }
-  if (cuentaCineId) { clearInterval(cuentaCineId); cuentaCineId = null; }
 }
 
 function irAPagina(idx) {
@@ -193,61 +191,51 @@ function renderPagina() {
   contenedor.innerHTML = "";
 
   const vistas = [
-    renderCinematica,
-    renderEntradaLaberinto,
-    renderNivel1Sopa,
-    renderNivel2Numeros,
-    renderNivel3Llaves,
-    renderNivel4Candados,
-    renderNivel5Pintura,
-    renderDesatando,
-    renderEscapando,
-    renderFelices,
-    renderVideoJuntos,
-    renderRompecabezas32
+    renderCinematica,         // 0: Caminando -> Camioneta -> Secuestrado -> Al Rescate -> Escondida -> Celosa -> llevar dentro (entra al laberinto)
+    renderEntradaLaberinto,   // 1: Laberinto
+    renderNivel1Sopa,         // 2: Sopa de letras (2 min, táctil arreglado, colores)
+    renderNivel2Numeros,      // 3: Conectar números (2 min)
+    renderNivel3Llaves,       // 4: 5 llaves con linterna (2 min)
+    renderNivel4Candados,     // 5: 4 candados sumas
+    renderNivel5Pintura,      // 6: Batalla pintura
+    renderDesatando,          // 7: Desatando
+    renderEscapando,          // 8: Escapando
+    renderFelices,            // 9: Felices
+    renderVideoJuntos,        // 10: VideoJuntos.mp4
+    renderRompecabezas32      // 11: Foto Rompecabezas.jpeg
   ];
   vistas[paginaActual]();
 }
 
-function crearBloquePierde(_idContenedor, onNo, onSi) {
-  limpiarTimers();
-  tituloEl.textContent = "¡Perdiste!";
-  contenedor.innerHTML = `
-    <div class="panel-pagina">
-      <div id="pierdePantalla" class="pierde-box" style="margin-top:0">
-        <img class="media-pagina" src="${asset("FOTO PIERDE.jpeg")}" alt="FOTO PIERDE" />
-        <h3>¿Estás segura que quieres que besen a Antony?</h3>
-        <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap">
-          <button id="btnNo" class="btn-accion" type="button">NO (Repetir nivel)</button>
-          <button id="btnSi" class="btn-accion" type="button">SI</button>
-        </div>
+function crearBloquePierde(idContenedor, onNo, onSi) {
+  const box = document.getElementById(idContenedor);
+  box.innerHTML = `
+    <img class="media-pagina" src="${asset("FOTO PIERDE.jpeg")}" alt="FOTO PIERDE" />
+    <h3>¿Estás segura que quieres que besen a Antony?</h3>
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap">
+      <button id="btnNo" class="btn-accion" type="button">NO (Repetir nivel)</button>
+      <button id="btnSi" class="btn-accion" type="button">SI</button>
+    </div>
+    <div id="finalTriste" class="triste-grid" style="display:none">
+      <div>
+        <p style="margin-bottom:6px">ANTONY TRISTE</p>
+        <img class="media-pagina" src="${asset("ANTONY TRISTE.jpeg")}" alt="ANTONY TRISTE" />
+      </div>
+      <div>
+        <p style="margin-bottom:6px">ALEXA TRISTE</p>
+        <img class="media-pagina" src="${asset("ALEXA TRISTE.jpeg")}" alt="ALEXA TRISTE" />
       </div>
     </div>
   `;
-  document.getElementById("btnNo").onclick = onNo;
-  document.getElementById("btnSi").onclick = () => {
-    tituloEl.textContent = "Que tristeza...";
-    contenedor.innerHTML = `
-      <div class="panel-pagina">
-        <div id="finalTriste" class="triste-grid" style="margin-top:0">
-          <div>
-            <p style="margin-bottom:6px">ANTONY TRISTE</p>
-            <img class="media-pagina" src="${asset("ANTONY TRISTE.jpeg")}" alt="ANTONY TRISTE" />
-          </div>
-          <div>
-            <p style="margin-bottom:6px">ALEXA TRISTE</p>
-            <img class="media-pagina" src="${asset("ALEXA TRISTE.jpeg")}" alt="ALEXA TRISTE" />
-          </div>
-        </div>
-        <button id="btnRepetirTriste" class="btn-accion" type="button" style="margin-top:14px">Repetir nivel</button>
-      </div>
-    `;
-    document.getElementById("btnRepetirTriste").onclick = onNo;
+  box.style.display = "block";
+  box.querySelector("#btnNo").onclick = onNo;
+  box.querySelector("#btnSi").onclick = () => {
+    box.querySelector("#finalTriste").style.display = "grid";
     if (onSi) onSi();
   };
 }
 
-// 1. CINEMÁTICA (5 segundos en llevar dentro.jpeg antes de entrar al laberinto)
+// 1. CINEMÁTICA (al llegar a llevar dentro.jpeg entra directo al laberinto)
 function renderCinematica() {
   tituloEl.textContent = "Historia del Secuestro";
   const escenas = [
@@ -264,7 +252,6 @@ function renderCinematica() {
   contenedor.innerHTML = `
     <div class="panel-pagina">
       <p id="cineTexto">${escenas[0].texto}</p>
-      <p id="cineCuenta" style="margin-top:6px;font-weight:700;color:#ffd454"></p>
       <img id="cineImg" class="media-pagina" src="${asset(escenas[0].img)}" alt="Cinemática" />
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         <button id="btnEscena" class="btn-accion" type="button">Siguiente foto</button>
@@ -272,10 +259,7 @@ function renderCinematica() {
     </div>
   `;
 
-  const btnEscena = document.getElementById("btnEscena");
-  const cuentaEl = document.getElementById("cineCuenta");
-
-  btnEscena.onclick = () => {
+  document.getElementById("btnEscena").onclick = () => {
     idx++;
     if (idx >= escenas.length) {
       irAPagina(1);
@@ -285,14 +269,7 @@ function renderCinematica() {
     document.getElementById("cineImg").src = asset(esc.img);
     document.getElementById("cineTexto").textContent = esc.texto;
     if (esc.entrarLaberinto) {
-      btnEscena.disabled = true;
-      let rest = 5;
-      cuentaEl.textContent = `Entrando al laberinto en ${rest}s...`;
-      cuentaCineId = setInterval(() => {
-        rest--;
-        if (rest > 0) cuentaEl.textContent = `Entrando al laberinto en ${rest}s...`;
-        else { clearInterval(cuentaCineId); cuentaCineId = null; irAPagina(1); }
-      }, 1000);
+      setTimeout(() => irAPagina(1), 1300);
     }
   };
 }
@@ -465,8 +442,12 @@ function renderNivel1Sopa() {
   const reiniciarSopa = () => {
     estado.sopaEncontradas.clear();
     estado.celdaColores.clear();
+    gridEl.querySelectorAll(".found").forEach((el) => { el.classList.remove("found"); el.style.removeProperty("--word-color"); });
+    document.getElementById("pierdeSopa").style.display = "none";
     bloqueado = false;
-    renderNivel1Sopa();
+    segundos = 120;
+    pintarLista();
+    iniciarTimer();
   };
 
   const iniciarTimer = () => {
@@ -548,6 +529,7 @@ function renderNivel2Numeros() {
   const iniciar = () => {
     limpiarTimers();
     segundos = 120;
+    document.getElementById("pierdeNum").style.display = "none";
     timerId = setInterval(() => {
       if (actual >= 28) return limpiarTimers();
       segundos--;
@@ -555,7 +537,7 @@ function renderNivel2Numeros() {
       timerEl.classList.toggle("urgente", segundos <= 20);
       if (segundos <= 0) {
         limpiarTimers();
-        crearBloquePierde("pierdeNum", () => { estado.puntosConectados = 0; renderNivel2Numeros(); });
+        crearBloquePierde("pierdeNum", () => { actual = 0; estado.puntosConectados = 0; dibujar(); iniciar(); });
       }
     }, 1000);
   };
@@ -606,6 +588,7 @@ function renderNivel3Llaves() {
   const iniciar = () => {
     limpiarTimers();
     segundos = 120;
+    document.getElementById("pierdeLlaves").style.display = "none";
     timerId = setInterval(() => {
       if (estado.llavesEncontradas.size >= 5) return limpiarTimers();
       segundos--;
