@@ -66,7 +66,6 @@ function crearTexturaRoja(base, clara, oscura) {
   return tex;
 }
 
-// Tonos sangre real (ni quemado/negro, ni rosa chicle)
 const texCavidad = crearTexturaRoja("#3d050a", "#780d17", "#140103");
 const texMusculo = crearTexturaRoja("#7a0b15", "#b81828", "#2e0307");
 
@@ -85,7 +84,6 @@ const cavidad = new THREE.Mesh(
 );
 scene.add(cavidad);
 
-// Luces balanceadas para ver volumen y venas sin quemar el corazón
 scene.add(new THREE.AmbientLight(0x5c1118, 1.35));
 
 const mainLight = new THREE.PointLight(0xfff0ee, 2.6, 28);
@@ -286,33 +284,41 @@ window.addEventListener("resize", () => {
 });
 
 // ==========================================
-// 2. VIDEOS: VideoReal.mp4 Y VideoAnime.mp4
+// 2. VIDEOS: QUITAR FONDO OSCURO / CORAZONES
 // ==========================================
-
-// A) VideoReal.mp4 (con fondo de corazones: se integra con bordes difuminados)
-function montarVideoNormal(canvasId, videoSrc) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-
-  const video = document.createElement("video");
-  video.src = videoSrc;
+function aplicarEstiloFlotante(video, src) {
+  video.src = src;
   video.loop = true;
   video.muted = true;
   video.playsInline = true;
   video.autoplay = true;
   video.style.width = "100%";
-  video.style.maxWidth = "210px";
-  video.style.borderRadius = "18px";
-  video.style.boxShadow = "0 0 22px rgba(200, 15, 30, 0.55)";
-  video.style.webkitMaskImage = "radial-gradient(ellipse 92% 92% at 50% 50%, #000 72%, transparent 100%)";
-  video.style.maskImage = "radial-gradient(ellipse 92% 92% at 50% 50%, #000 72%, transparent 100%)";
+  video.style.maxWidth = "220px";
+  video.style.height = "auto";
+  video.style.objectFit = "contain";
+  video.style.borderRadius = "20px";
+  video.style.mixBlendMode = "lighten";
+  video.style.filter = "contrast(1.12) saturate(1.08) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.75))";
+  video.style.webkitMaskImage = "radial-gradient(ellipse 84% 88% at 50% 50%, #000 62%, transparent 100%)";
+  video.style.maskImage = "radial-gradient(ellipse 84% 88% at 50% 50%, #000 62%, transparent 100%)";
+}
+
+function montarVideoSinFondo(canvasId, videoSrc) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+
+  const video = document.createElement("video");
+  aplicarEstiloFlotante(video, videoSrc);
+
+  video.addEventListener("error", () => {
+    console.warn(`No se pudo cargar ${videoSrc}. Revisa que exista en el repo con ese nombre exacto.`);
+  });
 
   canvas.replaceWith(video);
   video.play().catch(() => {});
 }
 
-// B) VideoAnime.mp4 (con fondo verde: chroma key en vivo en el canvas)
-function montarVideoChroma(canvasId, videoSrc) {
+function montarVideoAnime(canvasId, videoSrc) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -325,32 +331,53 @@ function montarVideoChroma(canvasId, videoSrc) {
   video.autoplay = true;
   video.crossOrigin = "anonymous";
 
+  let falloCanvas = false;
+
   video.addEventListener("loadeddata", () => {
+    if (!video.videoWidth || !video.videoHeight) return;
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
 
     function dibujarCuadro() {
+      if (falloCanvas) return;
       if (!video.paused && !video.ended) {
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const d = frame.data;
-        for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], g = d[i + 1], b = d[i + 2];
-          if (g > 95 && g > r * 1.18 && g > b * 1.18) {
-            d[i + 3] = 0;
+        try {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = frame.data;
+
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const esVerde = g > 90 && g > r * 1.15 && g > b * 1.15;
+            const esNegro = r < 22 && g < 22 && b < 22;
+            if (esVerde || esNegro) {
+              d[i + 3] = 0;
+            }
           }
+          ctx.putImageData(frame, 0, 0);
+        } catch (err) {
+          falloCanvas = true;
+          const fallback = document.createElement("video");
+          aplicarEstiloFlotante(fallback, videoSrc);
+          canvas.replaceWith(fallback);
+          fallback.play().catch(() => {});
+          return;
         }
-        ctx.putImageData(frame, 0, 0);
       }
       requestAnimationFrame(dibujarCuadro);
     }
     dibujarCuadro();
   });
 
+  video.addEventListener("error", () => {
+    console.warn(`No se pudo cargar ${videoSrc}.`);
+  });
+
   video.play().catch(() => {});
 }
 
-// C) Imágenes restantes (Roblox y Free Fire) con chroma key
+// Imágenes restantes (Roblox y Free Fire) con chroma key
 function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
@@ -358,6 +385,10 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.src = imgSrc;
+
+  img.onerror = () => {
+    console.warn(`No se encontró la imagen: ${imgSrc}. Revisa el nombre y mayúsculas en tu repo.`);
+  };
 
   img.onload = () => {
     const halfW = Math.floor(img.width / 2);
@@ -375,6 +406,7 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
       offCtx.drawImage(img, lado * halfW, 0, halfW, h, 0, 0, halfW, h);
       const frame = offCtx.getImageData(0, 0, halfW, h);
       const d = frame.data;
+
       for (let i = 0; i < d.length; i += 4) {
         const r = d[i], g = d[i + 1], b = d[i + 2];
         if (g > 95 && g > r * 1.18 && g > b * 1.18) {
@@ -395,9 +427,9 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
   };
 }
 
-// Llamadas exactas a tus archivos subidos
-montarVideoNormal("c-real", "VideoReal.mp4");
-montarVideoChroma("c-anime", "VideoAnime.mp4");
+// Llamadas a tus archivos subidos
+montarVideoSinFondo("c-real", "VideoReal.mp4");
+montarVideoAnime("c-anime", "VideoAnime.mp4");
 crearParejaChroma("c-roblox", "roblox.png", 800);
 crearParejaChroma("c-freefire", "freefire.png", 1200);
 
