@@ -151,7 +151,6 @@ const haloSprite = (() => {
 })();
 scene.add(haloSprite);
 
-// Ventrículos y aurículas
 const leftVentricle = new THREE.Mesh(new THREE.SphereGeometry(1.12, 48, 48), matOrganico);
 leftVentricle.scale.set(0.92, 1.38, 0.85);
 leftVentricle.position.set(-0.22, -0.35, 0);
@@ -355,7 +354,20 @@ if (audio && btnMusica) {
 }
 
 // ==========================================
-// 4. NAVEGACIÓN PÁGINA POR PÁGINA (1 A 10)
+// 4. ORDEN EDITABLE DE IMÁGENES (CINEMÁTICA)
+// ==========================================
+const ESCENAS_SECUESTRO = [
+  { img: "Yo.jpeg", texto: "Estábamos juntos y tranquilos..." },
+  { img: "Camioneta.jpeg", texto: "De pronto apareció la camioneta y me secuestraron." },
+  { img: "Secuestrado.jpeg", texto: "Me quitaron de tu lado." },
+  { img: "Caminando.jpeg", texto: "Corriste detrás siguiendo el rastro hasta la casa." },
+  { img: "Escondida.jpeg", texto: "Viste que me llevaron con una chica linda." },
+  { img: "Celosa.jpeg", texto: "¡Te pusiste celosa y le reclamaste: '¡Él es mío!'." },
+  { img: "Ella.jpeg", texto: "Ella respondió: 'Es mío ahora' y me metió al laberinto." }
+];
+
+// ==========================================
+// 5. NAVEGACIÓN PÁGINA POR PÁGINA (1 A 10)
 // ==========================================
 const TOTAL_PAGINAS = 10;
 let paginaActual = 0;
@@ -370,7 +382,8 @@ const btnSig = document.getElementById("btnSiguiente");
 const asset = (name) => encodeURI(name);
 
 const estado = {
-  sopaEncontradas: new Set(),
+  sopaEncontradas: new Map(), // key -> color
+  celdaColores: new Map(),    // "r,c" -> color
   puntosConectados: 0,
   llavesEncontradas: new Set(),
   candadosAbiertos: [false, false, false, false],
@@ -427,20 +440,11 @@ function renderPagina() {
 
 function renderCinematica() {
   tituloEl.textContent = "Cinemática del Secuestro";
-  const escenas = [
-    { img: "Yo.jpeg", texto: "Estábamos juntos y tranquilos..." },
-    { img: "Camioneta.jpeg", texto: "De pronto apareció la camioneta y me secuestraron." },
-    { img: "Secuestrado.jpeg", texto: "Me quitaron de tu lado." },
-    { img: "Caminando.jpeg", texto: "Corriste detrás siguiendo el rastro hasta la casa." },
-    { img: "Escondida.jpeg", texto: "Viste que me llevaron con una chica linda." },
-    { img: "Celosa.jpeg", texto: "¡Te pusiste celosa y le reclamaste: '¡Él es mío!'." },
-    { img: "Ella.jpeg", texto: "Ella respondió: 'Es mío ahora' y me metió al laberinto." }
-  ];
   let idx = 0;
   contenedor.innerHTML = `
     <div class="panel-pagina">
-      <p id="cineTexto">${escenas[0].texto}</p>
-      <img id="cineImg" class="media-pagina" src="${asset(escenas[0].img)}" alt="Cinemática" />
+      <p id="cineTexto">${ESCENAS_SECUESTRO[0].texto}</p>
+      <img id="cineImg" class="media-pagina" src="${asset(ESCENAS_SECUESTRO[0].img)}" alt="Cinemática" />
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         <button id="btnEscena" class="btn-accion" type="button">Siguiente escena</button>
         <button id="btnEntrar" class="btn-accion" type="button">Ir al laberinto →</button>
@@ -448,9 +452,9 @@ function renderCinematica() {
     </div>
   `;
   document.getElementById("btnEscena").onclick = () => {
-    idx = (idx + 1) % escenas.length;
-    document.getElementById("cineImg").src = asset(escenas[idx].img);
-    document.getElementById("cineTexto").textContent = escenas[idx].texto;
+    idx = (idx + 1) % ESCENAS_SECUESTRO.length;
+    document.getElementById("cineImg").src = asset(ESCENAS_SECUESTRO[idx].img);
+    document.getElementById("cineTexto").textContent = ESCENAS_SECUESTRO[idx].texto;
   };
   document.getElementById("btnEntrar").onclick = () => irAPagina(1);
 }
@@ -477,14 +481,30 @@ function renderNivel1Sopa() {
   ].map((r) => r.replace(/\s+/g, "").padEnd(15, "A").slice(0, 15));
 
   const palabras16 = [
-    "CARIÑO", "AMOR", "PAPI", "PAZ",
-    "NENA", "FELIZ", "TE AMO", "CARRO",
-    "ESCUCHAR", "APRENDER", "CREER", "CARIÑO 2",
-    "PICNIC", "BEBE", "BESO", "MI VIDA"
+    { label: "CARIÑO",   color: "#ff6b6b" },
+    { label: "AMOR",     color: "#4ade80" },
+    { label: "PAPI",     color: "#38bdf8" },
+    { label: "PAZ",      color: "#facc15" },
+    { label: "NENA",     color: "#f472b6" },
+    { label: "FELIZ",    color: "#a78bfa" },
+    { label: "TE AMO",   color: "#fb923c" },
+    { label: "CARRO",    color: "#2dd4bf" },
+    { label: "ESCUCHAR", color: "#fde047" },
+    { label: "APRENDER", color: "#60a5fa" },
+    { label: "CREER",    color: "#c084fc" },
+    { label: "CARIÑO 2", color: "#f87171" },
+    { label: "PICNIC",   color: "#34d399" },
+    { label: "BEBE",     color: "#f9a8d4" },
+    { label: "BESO",     color: "#fb7185" },
+    { label: "MI VIDA",  color: "#a3e635" }
   ];
-  const normalizar = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "").toUpperCase();
+
+  const normalizar = (s) =>
+    s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "").toUpperCase();
 
   let seleccion = [];
+  let arrastrando = false;
+  let bloqueadoPorTiempo = false;
   let segundos = 120;
 
   contenedor.innerHTML = `
@@ -496,18 +516,19 @@ function renderNivel1Sopa() {
       <div class="sopa-layout">
         <div class="sopa-grid" id="sopaGrid"></div>
         <div>
-          <h3 style="margin-bottom:8px">16 Palabras</h3>
+          <h3 style="margin-bottom:8px">16 Palabras (auto-detección)</h3>
           <ul class="lista-palabras" id="listaPalabras"></ul>
-          <button id="btnConfirmar" class="btn-accion" type="button" style="margin-top:10px;width:100%">Confirmar palabra</button>
-          <button id="btnLimpiar" class="btn-accion" type="button" style="margin-top:6px;width:100%">Limpiar selección</button>
+          <button id="btnLimpiar" class="btn-accion" type="button" style="margin-top:10px;width:100%">Limpiar selección</button>
           <button id="btnN2" class="btn-accion" type="button" style="margin-top:8px;width:100%" ${estado.sopaEncontradas.size < 16 ? "disabled" : ""}>Siguiente: Números →</button>
         </div>
       </div>
-      <div id="castigoCelos" class="castigo-box" style="display:none">
+
+      <!-- Castigo en esta misma pantalla al acabar el tiempo -->
+      <div id="castigoCelos" class="castigo-inline" style="display:none">
         <h3>¡Se acabó el tiempo! 😈</h3>
-        <p style="margin-top:6px">Mira lo que está pasando por tardarte...</p>
-        <img class="media-pagina" src="${asset("Ella.jpeg")}" alt="Chica celos" />
-        <button id="btnReintentarSopa" class="btn-accion" type="button">Reintentar (2:00)</button>
+        <p style="margin-top:6px">No alcanzaste las 16 palabras... mira lo que está pasando aquí mismo:</p>
+        <img class="media-pagina" src="${asset("Ella.jpeg")}" alt="Chica a punto de besarme" />
+        <button id="btnReintentarSopa" class="btn-accion" type="button">Reintentar (02:00)</button>
       </div>
     </div>
   `;
@@ -518,10 +539,73 @@ function renderNivel1Sopa() {
 
   const pintarLista = () => {
     listaEl.innerHTML = palabras16
-      .map((p) => `<li class="${estado.sopaEncontradas.has(normalizar(p)) ? "done" : ""}">${p}</li>`)
+      .map((p) => {
+        const key = normalizar(p.label);
+        const done = estado.sopaEncontradas.has(key);
+        const style = done ? `style="--word-color:${p.color}"` : "";
+        return `<li class="${done ? "done" : ""}" ${style}>${p.label}</li>`;
+      })
       .join("");
     document.getElementById("progresoSopa").textContent = `Encontradas: ${estado.sopaEncontradas.size}/16`;
     document.getElementById("btnN2").disabled = estado.sopaEncontradas.size < 16;
+  };
+
+  const aplicarColoresGuardados = () => {
+    estado.celdaColores.forEach((color, key) => {
+      const el = gridEl.querySelector(`[data-key="${key}"]`);
+      if (el) {
+        el.classList.add("found");
+        el.style.setProperty("--word-color", color);
+      }
+    });
+  };
+
+  const limpiarSel = () => {
+    seleccion = [];
+    gridEl.querySelectorAll(".sel").forEach((el) => el.classList.remove("sel"));
+  };
+
+  const verificarAutoMatch = () => {
+    if (seleccion.length < 3) return;
+    const letras = seleccion
+      .map((k) => {
+        const [r, c] = k.split(",").map(Number);
+        return filas[r][c];
+      })
+      .join("");
+    const norm = normalizar(letras);
+    const rev = normalizar([...letras].reverse().join(""));
+
+    const match = palabras16.find((p) => {
+      const key = normalizar(p.label);
+      return !estado.sopaEncontradas.has(key) && (key === norm || key === rev);
+    });
+
+    if (match) {
+      const key = normalizar(match.label);
+      estado.sopaEncontradas.set(key, match.color);
+      seleccion.forEach((k) => {
+        estado.celdaColores.set(k, match.color);
+        const el = gridEl.querySelector(`[data-key="${k}"]`);
+        if (el) {
+          el.classList.add("found");
+          el.style.setProperty("--word-color", match.color);
+        }
+      });
+      limpiarSel();
+      pintarLista();
+      if (estado.sopaEncontradas.size >= 16) limpiarTimers();
+    }
+  };
+
+  const toggleCelda = (key, el) => {
+    if (bloqueadoPorTiempo || !el) return;
+    const idx = seleccion.indexOf(key);
+    if (idx === -1) {
+      seleccion.push(key);
+      el.classList.add("sel");
+    }
+    verificarAutoMatch();
   };
 
   for (let r = 0; r < 15; r++) {
@@ -530,43 +614,38 @@ function renderNivel1Sopa() {
       cell.className = "celda";
       cell.dataset.key = `${r},${c}`;
       cell.textContent = filas[r][c];
-      cell.onclick = () => {
-        const key = `${r},${c}`;
-        const i = seleccion.indexOf(key);
-        if (i >= 0) { seleccion.splice(i, 1); cell.classList.remove("sel"); }
-        else { seleccion.push(key); cell.classList.add("sel"); }
-      };
+
+      cell.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        arrastrando = true;
+        const key = cell.dataset.key;
+        if (seleccion.includes(key) && !bloqueadoPorTiempo) {
+          seleccion = seleccion.filter((k) => k !== key);
+          cell.classList.remove("sel");
+        } else {
+          toggleCelda(key, cell);
+        }
+      });
+
+      cell.addEventListener("pointerenter", () => {
+        if (arrastrando) toggleCelda(cell.dataset.key, cell);
+      });
+
       gridEl.appendChild(cell);
     }
   }
 
-  const limpiarSel = () => {
-    seleccion = [];
-    gridEl.querySelectorAll(".sel").forEach((el) => el.classList.remove("sel"));
-  };
+  window.addEventListener("pointerup", () => { arrastrando = false; }, { once: false });
 
-  document.getElementById("btnConfirmar").onclick = () => {
-    const letras = seleccion.map((k) => { const [r, c] = k.split(",").map(Number); return filas[r][c]; }).join("");
-    const norm = normalizar(letras);
-    const rev = normalizar([...letras].reverse().join(""));
-    const match = palabras16.find((p) => !estado.sopaEncontradas.has(normalizar(p)) && (normalizar(p) === norm || normalizar(p) === rev));
-    if (match) {
-      estado.sopaEncontradas.add(normalizar(match));
-      seleccion.forEach((k) => gridEl.querySelector(`[data-key="${k}"]`)?.classList.add("found"));
-      limpiarSel();
-      pintarLista();
-      if (estado.sopaEncontradas.size >= 16) limpiarTimers();
-    } else {
-      alert("Esa selección no coincide con una palabra pendiente.");
-    }
-  };
   document.getElementById("btnLimpiar").onclick = limpiarSel;
   document.getElementById("btnN2").onclick = () => irAPagina(3);
 
   const iniciarTimer = () => {
     limpiarTimers();
+    bloqueadoPorTiempo = false;
     segundos = 120;
     document.getElementById("castigoCelos").style.display = "none";
+
     const pintar = () => {
       const m = String(Math.floor(segundos / 60)).padStart(2, "0");
       const s = String(segundos % 60).padStart(2, "0");
@@ -574,26 +653,36 @@ function renderNivel1Sopa() {
       timerEl.classList.toggle("urgente", segundos <= 20);
     };
     pintar();
+
     timerSopaId = setInterval(() => {
       if (estado.sopaEncontradas.size >= 16) return limpiarTimers();
       segundos--;
       pintar();
       if (segundos <= 0) {
         limpiarTimers();
-        document.getElementById("castigoCelos").style.display = "block";
+        bloqueadoPorTiempo = true;
+        limpiarSel();
+        const castigo = document.getElementById("castigoCelos");
+        castigo.style.display = "block";
+        castigo.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     }, 1000);
   };
 
   document.getElementById("btnReintentarSopa").onclick = () => {
     estado.sopaEncontradas.clear();
-    gridEl.querySelectorAll(".found").forEach((el) => el.classList.remove("found"));
+    estado.celdaColores.clear();
+    gridEl.querySelectorAll(".found").forEach((el) => {
+      el.classList.remove("found");
+      el.style.removeProperty("--word-color");
+    });
     limpiarSel();
     pintarLista();
     iniciarTimer();
   };
 
   pintarLista();
+  aplicarColoresGuardados();
   iniciarTimer();
 }
 
