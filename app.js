@@ -1,9 +1,9 @@
 // ==========================================
-// 1. ESCENA 3D — CARNE ROSADA + NEÓN ROJO
+// 1. ESCENA 3D — ROJO SANGRE + NEÓN ROJO
 // ==========================================
 const canvas3D = document.getElementById("heart3d");
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x5c0d1b, 0.032);
+scene.fog = new THREE.FogExp2(0x2a0308, 0.055);
 
 const camera = new THREE.PerspectiveCamera(
   45,
@@ -21,7 +21,7 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-function crearTexturaCarne(base, clara, oscura) {
+function crearTexturaRoja(base, clara, oscura) {
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 512;
@@ -30,118 +30,111 @@ function crearTexturaCarne(base, clara, oscura) {
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Manchas orgánicas tipo carne húmeda
-  for (let i = 0; i < 340; i++) {
+  for (let i = 0; i < 280; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
-    const r = 14 + Math.random() * 42;
+    const r = 16 + Math.random() * 44;
     const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
     grad.addColorStop(0, i % 3 === 0 ? clara : oscura);
     grad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.globalAlpha = 0.18 + Math.random() * 0.2;
+    ctx.globalAlpha = 0.14 + Math.random() * 0.16;
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Vetas y pliegues ondulados
-  for (let i = 0; i < 140; i++) {
-    const y = (i / 140) * 512;
+  for (let i = 0; i < 120; i++) {
+    const y = (i / 120) * 512;
     ctx.strokeStyle = i % 2 === 0 ? clara : oscura;
-    ctx.globalAlpha = 0.16 + Math.random() * 0.18;
-    ctx.lineWidth = 1.5 + Math.random() * 5;
+    ctx.globalAlpha = 0.12 + Math.random() * 0.14;
+    ctx.lineWidth = 1.5 + Math.random() * 4;
     ctx.beginPath();
     ctx.moveTo(0, y);
     for (let x = 0; x <= 512; x += 32) {
       const wave =
-        Math.sin(x * 0.03 + i * 0.4) * 14 +
-        Math.cos(x * 0.07 - i * 0.2) * 5;
+        Math.sin(x * 0.025 + i * 0.35) * 12 +
+        Math.cos(x * 0.06 - i * 0.15) * 4;
       ctx.lineTo(x, y + wave);
     }
     ctx.stroke();
   }
 
   const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 2);
+  tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
+  tex.repeat.set(2, 2);
   return tex;
 }
 
-const texCavidadRosa = crearTexturaCarne("#c95365", "#f29aa6", "#661220");
-const texMusculoRosa = crearTexturaCarne("#a82438", "#e8687a", "#470712");
+const texCavidad = crearTexturaRoja("#4a060e", "#9e1424", "#180104");
+const texMusculo = crearTexturaRoja("#6e0a16", "#c91c32", "#260207");
 
-// Cavidad interna con carne rosada y brillo neón rojo
 const cavidad = new THREE.Mesh(
-  new THREE.SphereGeometry(12.5, 40, 40),
+  new THREE.SphereGeometry(13.5, 48, 48),
   new THREE.MeshStandardMaterial({
-    map: texCavidadRosa,
-    bumpMap: texCavidadRosa,
-    bumpScale: 0.55,
-    emissive: 0x991129,
-    emissiveMap: texCavidadRosa,
-    emissiveIntensity: 0.78,
-    roughness: 0.55,
+    map: texCavidad,
+    bumpMap: texCavidad,
+    bumpScale: 0.35,
+    emissive: 0x3b0309,
+    emissiveIntensity: 0.45,
+    roughness: 0.78,
     metalness: 0.05,
     side: THREE.BackSide
   })
 );
 scene.add(cavidad);
 
-// Luces internas
-scene.add(new THREE.AmbientLight(0xd96b7c, 1.5));
+scene.add(new THREE.AmbientLight(0x6e0d1a, 1.35));
 
-const mainLight = new THREE.PointLight(0xff4d6d, 4.4, 26);
+const mainLight = new THREE.PointLight(0xff1e38, 3.8, 26);
 mainLight.position.set(2.2, 2.2, 5.2);
 scene.add(mainLight);
 
-const neonBackLight = new THREE.PointLight(0xff0033, 8.5, 22);
+const neonBackLight = new THREE.PointLight(0xff0026, 7.5, 22);
 neonBackLight.position.set(0, 0.2, -3.6);
 scene.add(neonBackLight);
 
-const rimLight = new THREE.PointLight(0xff2a55, 3.8, 20);
+const rimLight = new THREE.PointLight(0xd90b27, 3.0, 20);
 rimLight.position.set(-3.2, 1.2, 1.5);
 scene.add(rimLight);
 
-// Materiales del corazón
 const matOrganico = new THREE.MeshStandardMaterial({
-  map: texMusculoRosa,
-  bumpMap: texMusculoRosa,
-  bumpScale: 0.12,
-  color: 0xb52439,
-  emissive: 0x5c0816,
-  emissiveIntensity: 0.65,
-  roughness: 0.42,
+  map: texMusculo,
+  bumpMap: texMusculo,
+  bumpScale: 0.09,
+  color: 0x8a0d1d,
+  emissive: 0x3d0209,
+  emissiveIntensity: 0.55,
+  roughness: 0.48,
   metalness: 0.08
 });
 
 const matArteria = new THREE.MeshStandardMaterial({
-  color: 0xff2442,
-  emissive: 0xff0033,
-  emissiveIntensity: 1.25,
-  roughness: 0.3
+  color: 0xd9112b,
+  emissive: 0xff0026,
+  emissiveIntensity: 1.05,
+  roughness: 0.35
 });
 
 const matVenaAzul = new THREE.MeshStandardMaterial({
-  color: 0x6d358a,
-  emissive: 0x42146b,
-  emissiveIntensity: 0.75,
-  roughness: 0.38
+  color: 0x3d1c59,
+  emissive: 0x24093d,
+  emissiveIntensity: 0.65,
+  roughness: 0.42
 });
 
 const heartGroup = new THREE.Group();
 scene.add(heartGroup);
 
-// Halo neón rojo detrás del corazón
 const haloSprite = (() => {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext("2d");
   const g = ctx.createRadialGradient(128, 128, 14, 128, 128, 126);
-  g.addColorStop(0, "rgba(255, 25, 65, 0.85)");
-  g.addColorStop(0.5, "rgba(255, 0, 50, 0.32)");
-  g.addColorStop(1, "rgba(255, 0, 30, 0)");
+  g.addColorStop(0, "rgba(255, 12, 38, 0.72)");
+  g.addColorStop(0.5, "rgba(190, 0, 28, 0.25)");
+  g.addColorStop(1, "rgba(120, 0, 18, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
   const s = new THREE.Sprite(
@@ -152,13 +145,12 @@ const haloSprite = (() => {
       depthWrite: false
     })
   );
-  s.scale.set(7.6, 7.6, 1);
+  s.scale.set(7.4, 7.4, 1);
   s.position.set(0, 0.1, -1.6);
   return s;
 })();
 scene.add(haloSprite);
 
-// Ventrículos y aurículas
 const leftVentricle = new THREE.Mesh(new THREE.SphereGeometry(1.12, 48, 48), matOrganico);
 leftVentricle.scale.set(0.92, 1.38, 0.85);
 leftVentricle.position.set(-0.22, -0.35, 0);
@@ -186,7 +178,6 @@ function crearTubo(puntos, radio, material) {
   return new THREE.Mesh(new THREE.TubeGeometry(curve, 32, radio, 14, false), material);
 }
 
-// Vasos principales
 heartGroup.add(crearTubo([
   new THREE.Vector3(-0.08, 0.55, 0.05),
   new THREE.Vector3(-0.1, 1.36, 0.02),
@@ -216,7 +207,6 @@ heartGroup.add(crearTubo([
   new THREE.Vector3(-0.92, 1.24, 0.22)
 ], 0.15, matVenaAzul));
 
-// Red coronaria
 const redVenas = [
   { pts: [[0.1, 0.5, 0.84], [-0.04, 0.05, 0.96], [-0.16, -0.58, 0.86], [-0.32, -1.18, 0.56]], r: 0.036, mat: matArteria },
   { pts: [[-0.02, 0.15, 0.95], [0.35, -0.1, 0.92], [0.68, -0.42, 0.72]], r: 0.022, mat: matArteria },
@@ -232,11 +222,10 @@ redVenas.forEach((v) => {
   heartGroup.add(crearTubo(v.pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), v.r, v.mat));
 });
 
-// Glóbulos rojos flotando
 const globulos = [];
 const globGeo = new THREE.TorusGeometry(0.08, 0.045, 8, 16);
-const globMat = new THREE.MeshStandardMaterial({ color: 0xff2b47, emissive: 0x80091c, roughness: 0.32 });
-for (let i = 0; i < 36; i++) {
+const globMat = new THREE.MeshStandardMaterial({ color: 0xb80b20, emissive: 0x450209, roughness: 0.38 });
+for (let i = 0; i < 32; i++) {
   const g = new THREE.Mesh(globGeo, globMat);
   g.position.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 6.5, (Math.random() - 0.5) * 5 - 1);
   g.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
@@ -268,13 +257,13 @@ function animar() {
   else if (cycle > 0.24 && cycle < 0.38) pulse = 1 + Math.sin(((cycle - 0.24) / 0.14) * Math.PI) * 0.06;
 
   heartGroup.scale.set(pulse, pulse, pulse);
-  haloSprite.scale.set(7.6 * pulse, 7.6 * pulse, 1);
-  matArteria.emissiveIntensity = 1.05 + (pulse - 1) * 12;
+  haloSprite.scale.set(7.4 * pulse, 7.4 * pulse, 1);
+  matArteria.emissiveIntensity = 0.95 + (pulse - 1) * 11;
 
   if (!isDragging) targetRotY += 0.003;
   heartGroup.rotation.y += (targetRotY - heartGroup.rotation.y) * 0.08;
   heartGroup.position.y = 0.05 + Math.sin(t * 1.4) * 0.06;
-  cavidad.rotation.y = t * 0.025;
+  cavidad.rotation.y = t * 0.02;
 
   globulos.forEach((g) => {
     g.mesh.position.y += g.vel;
