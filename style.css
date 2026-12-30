@@ -123,7 +123,7 @@ body.modo-final #heart3d {
 .pagina-contenedor {
   position: relative;
   z-index: 4;
-  width: min(100%, 1060px);
+  width: min(100%, 1080px);
   margin: 14px auto 26px;
   padding: 0 14px;
   flex: 1;
@@ -134,7 +134,7 @@ body.modo-final #heart3d {
 
 .panel-pagina {
   width: 100%;
-  background: rgba(20, 2, 5, 0.86);
+  background: rgba(20, 2, 5, 0.88);
   border: 1px solid rgba(215, 25, 45, 0.42);
   border-radius: 22px;
   padding: 20px;
@@ -171,7 +171,7 @@ body.modo-final #heart3d {
 }
 
 .timer-badge.urgente {
-  background: rgba(255, 30, 50, 0.8);
+  background: rgba(255, 30, 50, 0.85);
   animation: pulsoUrgente 0.6s infinite alternate;
 }
 
@@ -182,7 +182,7 @@ body.modo-final #heart3d {
 
 .sopa-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) 260px;
+  grid-template-columns: minmax(290px, 1fr) 270px;
   gap: 16px;
   align-items: start;
 }
@@ -198,6 +198,7 @@ body.modo-final #heart3d {
   grid-template-columns: repeat(15, minmax(16px, 1fr));
   gap: 3px;
   user-select: none;
+  touch-action: none;
 }
 
 .celda {
@@ -210,16 +211,21 @@ body.modo-final #heart3d {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
   cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease;
 }
 
 .celda.sel {
-  background: rgba(255, 190, 40, 0.52);
+  background: rgba(255, 212, 84, 0.55);
   border-color: #ffd454;
+  transform: scale(1.04);
 }
 
 .celda.found {
-  background: rgba(45, 200, 120, 0.45);
-  border-color: #5ef2a6;
+  color: #09090b;
+  font-weight: 900;
+  background: var(--word-color, #4ade80);
+  border-color: #fff;
+  box-shadow: 0 0 10px var(--word-color, #4ade80);
 }
 
 .lista-palabras {
@@ -234,22 +240,25 @@ body.modo-final #heart3d {
   padding: 6px 10px;
   border-radius: 10px;
   font-size: 0.84rem;
+  font-weight: 700;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .lista-palabras li.done {
-  background: rgba(45, 200, 120, 0.25);
-  border-color: #5ef2a6;
+  color: #09090b;
+  background: var(--word-color, #4ade80);
+  border-color: #fff;
   text-decoration: line-through;
 }
 
-.castigo-box {
-  margin-top: 14px;
-  padding: 16px;
-  border-radius: 16px;
-  background: rgba(70, 5, 14, 0.94);
-  border: 1px solid rgba(255, 80, 110, 0.75);
+.castigo-inline {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(88, 6, 18, 0.96);
+  border: 2px solid rgba(255, 95, 125, 0.9);
+  box-shadow: 0 0 28px rgba(255, 35, 70, 0.35);
 }
 
 .puzzle-grid {
