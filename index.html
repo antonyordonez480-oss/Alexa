@@ -6,27 +6,35 @@
   <title>Mi corazón así late por ti — Antony y Alexa</title>
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="modo-historia">
   <div class="bg-glow"></div>
 
-  <!-- Escenario 3D del corazón anatómico -->
+  <!-- Escenario 3D del corazón anatómico (se activa en la última página) -->
   <canvas id="heart3d"></canvas>
 
   <header class="header">
-    <h1>Mi corazón así late por ti</h1>
-    <p>Antony y Alexa · En todos los universos ❤️</p>
+    <h1 id="tituloPrincipal">Rescate en el Laberinto</h1>
+    <p id="subtituloPrincipal">Antony y Alexa · Página 1 de 10</p>
   </header>
 
-  <button id="btnMusica" class="btn-musica" type="button">▶ Música</button>
+  <div class="nav-flotante">
+    <button id="btnAnterior" class="btn-nav" type="button">← Anterior</button>
+    <button id="btnSiguiente" class="btn-nav" type="button">Siguiente →</button>
+    <button id="btnMusica" class="btn-musica" type="button">▶ Música</button>
+  </div>
   <audio id="audioVals" src="vals.mp3" loop preload="metadata"></audio>
 
-  <main class="escenario">
+  <!-- Contenedor de páginas 1 a 9 -->
+  <main id="pagina-contenedor" class="pagina-contenedor"></main>
+
+  <!-- Página 10: Escenario final del corazón anatómico + 2 videos (con fondo negro) -->
+  <main id="escenario-final" class="escenario escenario-final oculto">
     <div class="pareja-card">
-      <canvas id="c-real"></canvas>
+      <video id="v-real-final" src="VideoReal.mp4" autoplay loop muted playsinline controls></video>
       <span class="etiqueta">Nosotros</span>
     </div>
     <div class="pareja-card">
-      <canvas id="c-anime"></canvas>
+      <video id="v-anime-final" src="VideoAnime.mp4" autoplay loop muted playsinline controls></video>
       <span class="etiqueta">Anime</span>
     </div>
     <div class="pareja-card">
