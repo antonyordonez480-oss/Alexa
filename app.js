@@ -142,7 +142,6 @@ const btnAnt = document.getElementById("btnAnterior");
 const btnSig = document.getElementById("btnSiguiente");
 const asset = (name) => encodeURI(name);
 
-// Posiciones fijas de las 5 llaves (se mantienen igual en cada partida)
 const LLAVES_FIJAS = [
   { id: 1, x: 14, y: 20 },
   { id: 2, x: 84, y: 18 },
@@ -192,27 +191,26 @@ function renderPagina() {
   contenedor.innerHTML = "";
 
   const vistas = [
-    renderCinematica,         // 0: Caminando -> Camioneta -> Secuestrado -> Rescate -> Escondida -> Celosa -> Llevar dentro
+    renderCinematica,         // 0: Caminando -> Camioneta -> Secuestrado -> Al Rescate -> Escondida -> Celosa -> llevar dentro (entra al laberinto)
     renderEntradaLaberinto,   // 1: Laberinto
-    renderNivel1Sopa,         // 2: Sopa de letras (2 min, auto-detección contigua, colores, PIERDE)
-    renderNivel2Numeros,      // 3: Conectar números (2 min, PIERDE)
-    renderNivel3Llaves,       // 4: 5 llaves con linterna (2 min, posiciones fijas, PIERDE)
-    renderNivel4Candados,     // 5: 4 candados sumas (error -> PIERDE + NO/SI -> ANTONY TRISTE / ALEXA TRISTE)
-    renderNivel5Pintura,      // 6: Batalla pintura (Chica Disparo arriba, Alexa Disparo abajo)
+    renderNivel1Sopa,         // 2: Sopa de letras (2 min, táctil arreglado, colores)
+    renderNivel2Numeros,      // 3: Conectar números (2 min)
+    renderNivel3Llaves,       // 4: 5 llaves con linterna (2 min)
+    renderNivel4Candados,     // 5: 4 candados sumas
+    renderNivel5Pintura,      // 6: Batalla pintura
     renderDesatando,          // 7: Desatando
     renderEscapando,          // 8: Escapando
     renderFelices,            // 9: Felices
     renderVideoJuntos,        // 10: VideoJuntos.mp4
-    renderRompecabezas32      // 11: Foto Rompecabezas.jpeg (32 partes)
+    renderRompecabezas32      // 11: Foto Rompecabezas.jpeg
   ];
   vistas[paginaActual]();
 }
 
-// Bloque reutilizable de derrota PIERDE + pregunta NO / SI
 function crearBloquePierde(idContenedor, onNo, onSi) {
   const box = document.getElementById(idContenedor);
   box.innerHTML = `
-    <img class="media-pagina" src="${asset("PIERDE.jpeg")}" alt="PIERDE" />
+    <img class="media-pagina" src="${asset("FOTO PIERDE.jpeg")}" alt="FOTO PIERDE" />
     <h3>¿Estás segura que quieres que besen a Antony?</h3>
     <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap">
       <button id="btnNo" class="btn-accion" type="button">NO (Repetir nivel)</button>
@@ -237,7 +235,7 @@ function crearBloquePierde(idContenedor, onNo, onSi) {
   };
 }
 
-// 1. CINEMÁTICA EN TU ORDEN EXACTO
+// 1. CINEMÁTICA (al llegar a llevar dentro.jpeg entra directo al laberinto)
 function renderCinematica() {
   tituloEl.textContent = "Historia del Secuestro";
   const escenas = [
@@ -247,7 +245,7 @@ function renderCinematica() {
     { img: "Al Rescate.jpeg", texto: "Persigues la camioneta para rescatarme..." },
     { img: "Escondida.jpeg", texto: "Sigues la camioneta y llegas a la casa..." },
     { img: "Celosa.jpeg", texto: "La chica intenta besarme y sales tú celosa..." },
-    { img: "Ella.jpeg", texto: "La chica se da cuenta, se burla y me mete a la casa." }
+    { img: "llevar dentro.jpeg", texto: "La chica se burla y me mete dentro de la casa... ¡entramos al laberinto!", entrarLaberinto: true }
   ];
   let idx = 0;
 
@@ -257,21 +255,28 @@ function renderCinematica() {
       <img id="cineImg" class="media-pagina" src="${asset(escenas[0].img)}" alt="Cinemática" />
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         <button id="btnEscena" class="btn-accion" type="button">Siguiente foto</button>
-        <button id="btnLaberinto" class="btn-accion" type="button">Ir al Laberinto →</button>
       </div>
     </div>
   `;
+
   document.getElementById("btnEscena").onclick = () => {
-    idx = (idx + 1) % escenas.length;
-    document.getElementById("cineImg").src = asset(escenas[idx].img);
-    document.getElementById("cineTexto").textContent = escenas[idx].texto;
+    idx++;
+    if (idx >= escenas.length) {
+      irAPagina(1);
+      return;
+    }
+    const esc = escenas[idx];
+    document.getElementById("cineImg").src = asset(esc.img);
+    document.getElementById("cineTexto").textContent = esc.texto;
+    if (esc.entrarLaberinto) {
+      setTimeout(() => irAPagina(1), 1300);
+    }
   };
-  document.getElementById("btnLaberinto").onclick = () => irAPagina(1);
 }
 
 // 2. LABERINTO
 function renderEntradaLaberinto() {
-  tituloEl.textContent = "Laberinto de Rescate";
+  tituloEl.textContent = "Laberinto dentro de casa";
   contenedor.innerHTML = `
     <div class="panel-pagina">
       <p>Empieza la aventura para rescatarme.</p>
@@ -282,7 +287,7 @@ function renderEntradaLaberinto() {
   document.getElementById("btnN1").onclick = () => irAPagina(2);
 }
 
-// 3. NIVEL 1: SOPA DE LETRAS (2 MIN, AUTO-DETECCIÓN CONTIGUA, COLORES)
+// 3. NIVEL 1: SOPA DE LETRAS (TÁCTIL + MOUSE ARRASTRABLE + COLORES)
 function renderNivel1Sopa() {
   tituloEl.textContent = "Nivel 1: Sopa de Letras";
   const filas = [
@@ -375,35 +380,59 @@ function renderNivel1Sopa() {
     if (estado.sopaEncontradas.size >= 16) limpiarTimers();
   };
 
+  const agregarCelda = (cell) => {
+    if (!cell || !cell.classList.contains("celda") || bloqueado) return;
+    const key = cell.dataset.key;
+    if (!seleccion.includes(key)) {
+      seleccion.push(key);
+      cell.classList.add("sel");
+      checkMatch();
+    }
+  };
+
   for (let r = 0; r < 15; r++) {
     for (let c = 0; c < 15; c++) {
       const cell = document.createElement("div");
       cell.className = "celda";
       cell.dataset.key = `${r},${c}`;
       cell.textContent = filas[r][c];
-      cell.onpointerdown = (e) => {
-        if (bloqueado) return;
-        e.preventDefault();
-        arrastrando = true;
-        limpiarSel();
-        seleccion.push(cell.dataset.key);
-        cell.classList.add("sel");
-      };
-      cell.onpointerenter = () => {
-        if (!arrastrando || bloqueado) return;
-        const key = cell.dataset.key;
-        if (!seleccion.includes(key)) {
-          seleccion.push(key);
-          cell.classList.add("sel");
-          checkMatch();
-        }
-      };
       gridEl.appendChild(cell);
     }
   }
-  window.onpointerup = () => {
+
+  gridEl.addEventListener("touchstart", (e) => {
+    if (bloqueado) return;
+    e.preventDefault();
+    arrastrando = true;
+    limpiarSel();
+    const t = e.touches[0];
+    agregarCelda(document.elementFromPoint(t.clientX, t.clientY));
+  }, { passive: false });
+
+  gridEl.addEventListener("touchmove", (e) => {
+    if (!arrastrando || bloqueado) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    agregarCelda(document.elementFromPoint(t.clientX, t.clientY));
+  }, { passive: false });
+
+  gridEl.addEventListener("touchend", () => { arrastrando = false; limpiarSel(); });
+
+  gridEl.addEventListener("mousedown", (e) => {
+    if (bloqueado) return;
+    arrastrando = true;
+    limpiarSel();
+    agregarCelda(e.target.closest(".celda"));
+  });
+
+  gridEl.addEventListener("mouseover", (e) => {
+    if (!arrastrando || bloqueado) return;
+    agregarCelda(e.target.closest(".celda"));
+  });
+
+  window.addEventListener("mouseup", () => {
     if (arrastrando) { arrastrando = false; limpiarSel(); }
-  };
+  });
 
   estado.celdaColores.forEach((color, key) => {
     const el = gridEl.querySelector(`[data-key="${key}"]`);
@@ -448,7 +477,7 @@ function renderNivel1Sopa() {
   iniciarTimer();
 }
 
-// 4. NIVEL 2: CONECTAR NÚMEROS (2 MIN + PIERDE)
+// 4. NIVEL 2: CONECTAR NÚMEROS (2 MIN + FOTO PIERDE)
 function renderNivel2Numeros() {
   tituloEl.textContent = "Nivel 2: Conectar Números";
   const pts = Array.from({ length: 28 }, (_, i) => {
@@ -459,8 +488,7 @@ function renderNivel2Numeros() {
       y: 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 11
     };
   });
-  let actual = estado.puntosConectados;
-  let segundos = 120;
+  let actual = estado.puntosConectados, segundos = 120;
 
   contenedor.innerHTML = `
     <div class="panel-pagina">
@@ -518,7 +546,7 @@ function renderNivel2Numeros() {
   dibujar(); iniciar();
 }
 
-// 5. NIVEL 3: 5 LLAVES CON LINTERNA (2 MIN, POSICIONES FIJAS + PIERDE)
+// 5. NIVEL 3: 5 LLAVES CON LINTERNA (2 MIN + FOTO PIERDE)
 function renderNivel3Llaves() {
   tituloEl.textContent = "Nivel 3: Buscar 5 Llaves";
   let segundos = 120;
@@ -577,7 +605,7 @@ function renderNivel3Llaves() {
   iniciar();
 }
 
-// 6. NIVEL 4: 4 CANDADOS (ERROR = PIERDE + NO/SI)
+// 6. NIVEL 4: 4 CANDADOS
 function renderNivel4Candados() {
   tituloEl.textContent = "Nivel 4: Los 4 Candados";
   const retos = [{ a: 14, b: 19 }, { a: 27, b: 35 }, { a: 48, b: 26 }, { a: 63, b: 37 }];
@@ -615,7 +643,7 @@ function renderNivel4Candados() {
   document.getElementById("btnN5").onclick = () => irAPagina(6);
 }
 
-// 7. NIVEL 5: BATALLA DE PINTURA (Chica Disparo arriba, Alexa Disparo abajo)
+// 7. NIVEL 5: BATALLA DE PINTURA
 function renderNivel5Pintura() {
   tituloEl.textContent = "Nivel 5: Batalla de Pintura";
   let hpA = 3, hpC = 3, ax = 300, ay = 310, cx = 300, cy = 50, dirC = 1, tiro = 0;
@@ -670,13 +698,8 @@ function renderNivel5Pintura() {
     }
 
     document.getElementById("hudBatalla").textContent = `Alexa: ${"❤️".repeat(Math.max(0, hpA))} | Chica: ${"💜".repeat(Math.max(0, hpC))}`;
-    if (hpA <= 0) {
-      clearInterval(loop);
-      crearBloquePierde("pierdeBatalla", () => irAPagina(5));
-    } else if (hpC <= 0) {
-      clearInterval(loop);
-      irAPagina(7);
-    }
+    if (hpA <= 0) { clearInterval(loop); crearBloquePierde("pierdeBatalla", () => irAPagina(5)); }
+    else if (hpC <= 0) { clearInterval(loop); irAPagina(7); }
   }, 30);
 }
 
@@ -700,7 +723,7 @@ function renderVideoJuntos() {
   contenedor.innerHTML = `<div class="panel-pagina"><video class="media-pagina" src="${asset("VideoJuntos.mp4")}" controls autoplay loop playsinline></video><button class="btn-accion" onclick="irAPagina(11)">Resolver Rompecabezas (32 partes) →</button></div>`;
 }
 
-// 12. ROMPECABEZAS DE 32 PARTES (8x4)
+// 12. ROMPECABEZAS DE 32 PARTES
 function renderRompecabezas32() {
   tituloEl.textContent = "Rompecabezas de 32 Partes";
   const cols = 8, rows = 4, total = cols * rows;
