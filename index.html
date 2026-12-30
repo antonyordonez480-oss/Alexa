@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi corazón así late por ti — Antony y Alexa</title>
+  <title>Rescate de Antony — Antony y Alexa</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="modo-historia">
   <div class="bg-glow"></div>
 
-  <!-- Escenario 3D del corazón anatómico (se activa en la última página) -->
+  <!-- Escenario 3D del corazón anatómico (página final) -->
   <canvas id="heart3d"></canvas>
 
   <header class="header">
-    <h1 id="tituloPrincipal">Rescate en el Laberinto</h1>
-    <p id="subtituloPrincipal">Antony y Alexa · Página 1 de 10</p>
+    <h1 id="tituloPrincipal">Historia del Rescate</h1>
+    <p id="subtituloPrincipal">Antony y Alexa · Página 1 de 13</p>
   </header>
 
   <div class="nav-flotante">
@@ -24,10 +24,10 @@
   </div>
   <audio id="audioVals" src="vals.mp3" loop preload="metadata"></audio>
 
-  <!-- Contenedor de páginas 1 a 9 -->
+  <!-- Páginas 1 a 12 -->
   <main id="pagina-contenedor" class="pagina-contenedor"></main>
 
-  <!-- Página 10: Escenario final del corazón anatómico + 2 videos (con fondo negro) -->
+  <!-- Página 13: Escenario final del corazón anatómico + videos -->
   <main id="escenario-final" class="escenario escenario-final oculto">
     <div class="pareja-card">
       <video id="v-real-final" src="VideoReal.mp4" autoplay loop muted playsinline controls></video>
@@ -47,7 +47,6 @@
     </div>
   </main>
 
-  <!-- Three.js desde CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="app.js"></script>
 </body>
