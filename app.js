@@ -1,9 +1,9 @@
 // ==========================================
-// 1. ESCENA 3D — ROJO SANGRE + NEÓN ROJO
+// 1. ESCENA 3D — CAVIDAD OSCURA + CORAZÓN
 // ==========================================
 const canvas3D = document.getElementById("heart3d");
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x2a0308, 0.055);
+scene.fog = new THREE.FogExp2(0x140203, 0.06);
 
 const camera = new THREE.PerspectiveCamera(
   45,
@@ -66,75 +66,78 @@ function crearTexturaRoja(base, clara, oscura) {
   return tex;
 }
 
-const texCavidad = crearTexturaRoja("#4a060e", "#9e1424", "#180104");
-const texMusculo = crearTexturaRoja("#6e0a16", "#c91c32", "#260207");
+const texCavidad = crearTexturaRoja("#260306", "#54080e", "#0a0102");
+const texMusculo = crearTexturaRoja("#4a050b", "#7a0c15", "#170103");
 
+// Cavidad oscura sin emisión rosada
 const cavidad = new THREE.Mesh(
   new THREE.SphereGeometry(13.5, 48, 48),
   new THREE.MeshStandardMaterial({
     map: texCavidad,
     bumpMap: texCavidad,
-    bumpScale: 0.35,
-    emissive: 0x3b0309,
-    emissiveIntensity: 0.45,
-    roughness: 0.78,
+    bumpScale: 0.4,
+    emissive: 0x000000,
+    roughness: 0.9,
     metalness: 0.05,
     side: THREE.BackSide
   })
 );
 scene.add(cavidad);
 
-scene.add(new THREE.AmbientLight(0x6e0d1a, 1.35));
+// Luces controladas para evitar tonos rosados/magenta
+scene.add(new THREE.AmbientLight(0x330808, 1.1));
 
-const mainLight = new THREE.PointLight(0xff1e38, 3.8, 26);
-mainLight.position.set(2.2, 2.2, 5.2);
+const mainLight = new THREE.PointLight(0xffffff, 1.4, 28);
+mainLight.position.set(2.5, 2.8, 5.5);
 scene.add(mainLight);
 
-const neonBackLight = new THREE.PointLight(0xff0026, 7.5, 22);
-neonBackLight.position.set(0, 0.2, -3.6);
+const neonBackLight = new THREE.PointLight(0xb30000, 4.5, 22);
+neonBackLight.position.set(0, 0.2, -3.5);
 scene.add(neonBackLight);
 
-const rimLight = new THREE.PointLight(0xd90b27, 3.0, 20);
+const rimLight = new THREE.PointLight(0x800000, 2.0, 20);
 rimLight.position.set(-3.2, 1.2, 1.5);
 scene.add(rimLight);
 
+// Materiales del corazón
 const matOrganico = new THREE.MeshStandardMaterial({
   map: texMusculo,
   bumpMap: texMusculo,
-  bumpScale: 0.09,
-  color: 0x8a0d1d,
-  emissive: 0x3d0209,
-  emissiveIntensity: 0.55,
-  roughness: 0.48,
+  bumpScale: 0.12,
+  color: 0x5c080d,
+  emissive: 0x1a0102,
+  emissiveIntensity: 0.35,
+  roughness: 0.52,
   metalness: 0.08
 });
 
 const matArteria = new THREE.MeshStandardMaterial({
-  color: 0xd9112b,
-  emissive: 0xff0026,
-  emissiveIntensity: 1.05,
-  roughness: 0.35
+  color: 0x9e0b0f,
+  emissive: 0x660000,
+  emissiveIntensity: 0.65,
+  roughness: 0.38
 });
 
 const matVenaAzul = new THREE.MeshStandardMaterial({
-  color: 0x3d1c59,
-  emissive: 0x24093d,
-  emissiveIntensity: 0.65,
-  roughness: 0.42
+  color: 0x1d1b3a,
+  emissive: 0x0a091a,
+  emissiveIntensity: 0.3,
+  roughness: 0.45
 });
 
 const heartGroup = new THREE.Group();
 scene.add(heartGroup);
 
+// Halo trasero rojo oscuro
 const haloSprite = (() => {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext("2d");
-  const g = ctx.createRadialGradient(128, 128, 14, 128, 128, 126);
-  g.addColorStop(0, "rgba(255, 12, 38, 0.72)");
-  g.addColorStop(0.5, "rgba(190, 0, 28, 0.25)");
-  g.addColorStop(1, "rgba(120, 0, 18, 0)");
+  const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 126);
+  g.addColorStop(0, "rgba(180, 0, 0, 0.55)");
+  g.addColorStop(0.5, "rgba(100, 0, 0, 0.2)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
   const s = new THREE.Sprite(
@@ -151,6 +154,7 @@ const haloSprite = (() => {
 })();
 scene.add(haloSprite);
 
+// Ventrículos y aurículas
 const leftVentricle = new THREE.Mesh(new THREE.SphereGeometry(1.12, 48, 48), matOrganico);
 leftVentricle.scale.set(0.92, 1.38, 0.85);
 leftVentricle.position.set(-0.22, -0.35, 0);
@@ -178,6 +182,7 @@ function crearTubo(puntos, radio, material) {
   return new THREE.Mesh(new THREE.TubeGeometry(curve, 32, radio, 14, false), material);
 }
 
+// Vasos principales
 heartGroup.add(crearTubo([
   new THREE.Vector3(-0.08, 0.55, 0.05),
   new THREE.Vector3(-0.1, 1.36, 0.02),
@@ -207,6 +212,7 @@ heartGroup.add(crearTubo([
   new THREE.Vector3(-0.92, 1.24, 0.22)
 ], 0.15, matVenaAzul));
 
+// Red coronaria
 const redVenas = [
   { pts: [[0.1, 0.5, 0.84], [-0.04, 0.05, 0.96], [-0.16, -0.58, 0.86], [-0.32, -1.18, 0.56]], r: 0.036, mat: matArteria },
   { pts: [[-0.02, 0.15, 0.95], [0.35, -0.1, 0.92], [0.68, -0.42, 0.72]], r: 0.022, mat: matArteria },
@@ -222,9 +228,10 @@ redVenas.forEach((v) => {
   heartGroup.add(crearTubo(v.pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), v.r, v.mat));
 });
 
+// Glóbulos rojos flotando
 const globulos = [];
 const globGeo = new THREE.TorusGeometry(0.08, 0.045, 8, 16);
-const globMat = new THREE.MeshStandardMaterial({ color: 0xb80b20, emissive: 0x450209, roughness: 0.38 });
+const globMat = new THREE.MeshStandardMaterial({ color: 0x990814, emissive: 0x330104, roughness: 0.4 });
 for (let i = 0; i < 32; i++) {
   const g = new THREE.Mesh(globGeo, globMat);
   g.position.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 6.5, (Math.random() - 0.5) * 5 - 1);
@@ -235,6 +242,7 @@ for (let i = 0; i < 32; i++) {
   globulos.push({ mesh: g, vel: 0.004 + Math.random() * 0.008, rot: 0.01 + Math.random() * 0.02 });
 }
 
+// Rotación interactiva con mouse/dedo
 let isDragging = false;
 let prevX = 0;
 let targetRotY = 0;
@@ -246,6 +254,7 @@ window.addEventListener("pointermove", (e) => {
   prevX = e.clientX;
 });
 
+// Loop de animación (latido lub-dub)
 const clock = new THREE.Clock();
 function animar() {
   requestAnimationFrame(animar);
@@ -258,7 +267,7 @@ function animar() {
 
   heartGroup.scale.set(pulse, pulse, pulse);
   haloSprite.scale.set(7.4 * pulse, 7.4 * pulse, 1);
-  matArteria.emissiveIntensity = 0.95 + (pulse - 1) * 11;
+  matArteria.emissiveIntensity = 0.6 + (pulse - 1) * 8;
 
   if (!isDragging) targetRotY += 0.003;
   heartGroup.rotation.y += (targetRotY - heartGroup.rotation.y) * 0.08;
@@ -281,3 +290,81 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+// ==========================================
+// 2. QUITAR FONDO VERDE A LAS 4 FOTOS
+// ==========================================
+function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = imgSrc;
+
+  img.onerror = () => {
+    console.warn(`No se encontró la imagen: ${imgSrc}. Revisa el nombre y mayúsculas en tu repo.`);
+  };
+
+  img.onload = () => {
+    const halfW = Math.floor(img.width / 2);
+    const h = img.height;
+    canvas.width = halfW;
+    canvas.height = h;
+
+    const off = document.createElement("canvas");
+    off.width = halfW;
+    off.height = h;
+    const offCtx = off.getContext("2d", { willReadFrequently: true });
+
+    function procesarLado(lado) {
+      offCtx.clearRect(0, 0, halfW, h);
+      offCtx.drawImage(img, lado * halfW, 0, halfW, h, 0, 0, halfW, h);
+      const frame = offCtx.getImageData(0, 0, halfW, h);
+      const d = frame.data;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        if (g > 95 && g > r * 1.18 && g > b * 1.18) {
+          d[i + 3] = 0;
+        }
+      }
+      ctx.putImageData(frame, 0, 0);
+    }
+
+    let lado = 0;
+    procesarLado(lado);
+    setTimeout(() => {
+      setInterval(() => {
+        lado = lado === 0 ? 1 : 0;
+        procesarLado(lado);
+      }, 1600);
+    }, offsetMs);
+  };
+}
+
+crearParejaChroma("c-real", "real.png", 0);
+crearParejaChroma("c-anime", "anime.png", 400);
+crearParejaChroma("c-roblox", "roblox.png", 800);
+crearParejaChroma("c-freefire", "freefire.png", 1200);
+
+// ==========================================
+// 3. MÚSICA
+// ==========================================
+const audio = document.getElementById("audioVals");
+const btn = document.getElementById("btnMusica");
+if (audio && btn) {
+  btn.addEventListener("click", async () => {
+    if (audio.paused) {
+      try {
+        await audio.play();
+        btn.textContent = "❚❚ Pausar";
+      } catch {
+        btn.textContent = "Sube vals.mp3";
+      }
+    } else {
+      audio.pause();
+      btn.textContent = "▶ Música";
+    }
+  });
+}
