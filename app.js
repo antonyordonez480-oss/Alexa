@@ -284,165 +284,15 @@ window.addEventListener("resize", () => {
 });
 
 // ==========================================
-// 2. VIDEOS: RECORTE REAL EN CANVAS
+// 2. CHROMA KEY PARA ROBLOX Y FREE FIRE
 // ==========================================
-function aplicarRespaldoElipse(video, canvas) {
-  canvas.style.display = "none";
-  if (!video.parentNode && canvas.parentNode) {
-    video.style.width = "100%";
-    video.style.maxWidth = "220px";
-    video.style.borderRadius = "999px";
-    video.style.webkitMaskImage = "radial-gradient(circle, #000 55%, transparent 72%)";
-    video.style.maskImage = "radial-gradient(circle, #000 55%, transparent 72%)";
-    canvas.parentNode.insertBefore(video, canvas);
-  }
-}
-
-function montarVideoSinFondoCanvas(canvasId, videoSrc) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-
-  const video = document.createElement("video");
-  video.src = videoSrc;
-  video.loop = true;
-  video.muted = true;
-  video.playsInline = true;
-  video.autoplay = true;
-  video.crossOrigin = "anonymous";
-
-  const work = document.createElement("canvas");
-  const wctx = work.getContext("2d", { willReadFrequently: true });
-
-  video.addEventListener("loadeddata", () => {
-    if (!video.videoWidth || !video.videoHeight) return;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    work.width = canvas.width;
-    work.height = canvas.height;
-
-    canvas.style.width = "100%";
-    canvas.style.maxWidth = "220px";
-    canvas.style.height = "auto";
-    canvas.style.borderRadius = "18px";
-    canvas.style.filter = "drop-shadow(0 10px 18px rgba(0, 0, 0, 0.75))";
-
-    function renderFrame() {
-      if (!video.paused && !video.ended) {
-        try {
-          wctx.clearRect(0, 0, work.width, work.height);
-          wctx.drawImage(video, 0, 0, work.width, work.height);
-
-          const img = wctx.getImageData(0, 0, work.width, work.height);
-          const d = img.data;
-
-          for (let i = 0; i < d.length; i += 4) {
-            const r = d[i];
-            const g = d[i + 1];
-            const b = d[i + 2];
-            const brillo = (r + g + b) / 3;
-
-            if (brillo < 42) {
-              d[i + 3] = 0;
-            } else if (brillo < 75) {
-              d[i + 3] = Math.round(((brillo - 42) / 33) * 255);
-            }
-          }
-
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.putImageData(img, 0, 0);
-        } catch (e) {
-          aplicarRespaldoElipse(video, canvas);
-          video.play().catch(() => {});
-          return;
-        }
-      }
-      requestAnimationFrame(renderFrame);
-    }
-
-    renderFrame();
-  });
-
-  video.addEventListener("error", () => {
-    console.warn(`No se pudo cargar ${videoSrc}.`);
-  });
-
-  video.play().catch(() => {});
-}
-
-function montarVideoAnime(canvasId, videoSrc) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-
-  const video = document.createElement("video");
-  video.src = videoSrc;
-  video.loop = true;
-  video.muted = true;
-  video.playsInline = true;
-  video.autoplay = true;
-  video.crossOrigin = "anonymous";
-
-  let falloCanvas = false;
-
-  video.addEventListener("loadeddata", () => {
-    if (!video.videoWidth || !video.videoHeight) return;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
-    canvas.style.width = "100%";
-    canvas.style.maxWidth = "220px";
-    canvas.style.height = "auto";
-
-    function dibujarCuadro() {
-      if (falloCanvas) return;
-      if (!video.paused && !video.ended) {
-        try {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const d = frame.data;
-
-          for (let i = 0; i < d.length; i += 4) {
-            const r = d[i], g = d[i + 1], b = d[i + 2];
-            const esVerde = g > 90 && g > r * 1.15 && g > b * 1.15;
-            const esNegro = r < 22 && g < 22 && b < 22;
-            if (esVerde || esNegro) {
-              d[i + 3] = 0;
-            }
-          }
-          ctx.putImageData(frame, 0, 0);
-        } catch (err) {
-          falloCanvas = true;
-          aplicarRespaldoElipse(video, canvas);
-          video.play().catch(() => {});
-          return;
-        }
-      }
-      requestAnimationFrame(dibujarCuadro);
-    }
-    dibujarCuadro();
-  });
-
-  video.addEventListener("error", () => {
-    console.warn(`No se pudo cargar ${videoSrc}.`);
-  });
-
-  video.play().catch(() => {});
-}
-
-// Imágenes restantes (Roblox y Free Fire) con chroma key
 function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const img = new Image();
   img.crossOrigin = "anonymous";
-  img.src = imgSrc;
-
-  img.onerror = () => {
-    console.warn(`No se encontró la imagen: ${imgSrc}. Revisa el nombre y mayúsculas en tu repo.`);
-  };
+  img.src = encodeURI(imgSrc);
 
   img.onload = () => {
     const halfW = Math.floor(img.width / 2);
@@ -460,7 +310,6 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
       offCtx.drawImage(img, lado * halfW, 0, halfW, h, 0, 0, halfW, h);
       const frame = offCtx.getImageData(0, 0, halfW, h);
       const d = frame.data;
-
       for (let i = 0; i < d.length; i += 4) {
         const r = d[i], g = d[i + 1], b = d[i + 2];
         if (g > 95 && g > r * 1.18 && g > b * 1.18) {
@@ -481,9 +330,6 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
   };
 }
 
-// Llamadas a tus archivos subidos
-montarVideoSinFondoCanvas("c-real", "VideoReal.mp4");
-montarVideoAnime("c-anime", "VideoAnime.mp4");
 crearParejaChroma("c-roblox", "roblox.png", 800);
 crearParejaChroma("c-freefire", "freefire.png", 1200);
 
@@ -491,19 +337,489 @@ crearParejaChroma("c-freefire", "freefire.png", 1200);
 // 3. MÚSICA
 // ==========================================
 const audio = document.getElementById("audioVals");
-const btn = document.getElementById("btnMusica");
-if (audio && btn) {
-  btn.addEventListener("click", async () => {
+const btnMusica = document.getElementById("btnMusica");
+if (audio && btnMusica) {
+  btnMusica.addEventListener("click", async () => {
     if (audio.paused) {
       try {
         await audio.play();
-        btn.textContent = "❚❚ Pausar";
+        btnMusica.textContent = "❚❚ Pausar";
       } catch {
-        btn.textContent = "Sube vals.mp3";
+        btnMusica.textContent = "Sube vals.mp3";
       }
     } else {
       audio.pause();
-      btn.textContent = "▶ Música";
+      btnMusica.textContent = "▶ Música";
     }
   });
 }
+
+// ==========================================
+// 4. NAVEGACIÓN PÁGINA POR PÁGINA (1 A 10)
+// ==========================================
+const TOTAL_PAGINAS = 10;
+let paginaActual = 0;
+let timerSopaId = null;
+
+const contenedor = document.getElementById("pagina-contenedor");
+const escenarioFinal = document.getElementById("escenario-final");
+const tituloEl = document.getElementById("tituloPrincipal");
+const subtituloEl = document.getElementById("subtituloPrincipal");
+const btnAnt = document.getElementById("btnAnterior");
+const btnSig = document.getElementById("btnSiguiente");
+const asset = (name) => encodeURI(name);
+
+const estado = {
+  sopaEncontradas: new Set(),
+  puntosConectados: 0,
+  llavesEncontradas: new Set(),
+  candadosAbiertos: [false, false, false, false],
+  rompecabezasListo: false
+};
+
+function limpiarTimers() {
+  if (timerSopaId) {
+    clearInterval(timerSopaId);
+    timerSopaId = null;
+  }
+}
+
+function irAPagina(idx) {
+  limpiarTimers();
+  paginaActual = Math.max(0, Math.min(TOTAL_PAGINAS - 1, idx));
+  renderPagina();
+}
+
+btnAnt.addEventListener("click", () => irAPagina(paginaActual - 1));
+btnSig.addEventListener("click", () => irAPagina(paginaActual + 1));
+
+function renderPagina() {
+  btnAnt.disabled = paginaActual === 0;
+  btnSig.disabled = paginaActual === TOTAL_PAGINAS - 1;
+  subtituloEl.textContent = `Antony y Alexa · Página ${paginaActual + 1} de ${TOTAL_PAGINAS}`;
+
+  if (paginaActual === 9) {
+    document.body.classList.add("modo-final");
+    tituloEl.textContent = "Mi corazón así late por ti";
+    contenedor.classList.add("oculto");
+    escenarioFinal.classList.remove("oculto");
+    return;
+  }
+
+  document.body.classList.remove("modo-final");
+  escenarioFinal.classList.add("oculto");
+  contenedor.classList.remove("oculto");
+  contenedor.innerHTML = "";
+
+  const vistas = [
+    renderCinematica,
+    renderEntradaLaberinto,
+    renderNivel1Sopa,
+    renderNivel2Numeros,
+    renderNivel3Llaves,
+    renderNivel4Candados,
+    renderNivel5Pintura,
+    renderVideoJuntos,
+    renderRompecabezas32
+  ];
+  vistas[paginaActual]();
+}
+
+function renderCinematica() {
+  tituloEl.textContent = "Cinemática del Secuestro";
+  const escenas = [
+    { img: "Yo.jpeg", texto: "Estábamos juntos y tranquilos..." },
+    { img: "Camioneta.jpeg", texto: "De pronto apareció la camioneta y me secuestraron." },
+    { img: "Secuestrado.jpeg", texto: "Me quitaron de tu lado." },
+    { img: "Caminando.jpeg", texto: "Corriste detrás siguiendo el rastro hasta la casa." },
+    { img: "Escondida.jpeg", texto: "Viste que me llevaron con una chica linda." },
+    { img: "Celosa.jpeg", texto: "¡Te pusiste celosa y le reclamaste: '¡Él es mío!'." },
+    { img: "Ella.jpeg", texto: "Ella respondió: 'Es mío ahora' y me metió al laberinto." }
+  ];
+  let idx = 0;
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <p id="cineTexto">${escenas[0].texto}</p>
+      <img id="cineImg" class="media-pagina" src="${asset(escenas[0].img)}" alt="Cinemática" />
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button id="btnEscena" class="btn-accion" type="button">Siguiente escena</button>
+        <button id="btnEntrar" class="btn-accion" type="button">Ir al laberinto →</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("btnEscena").onclick = () => {
+    idx = (idx + 1) % escenas.length;
+    document.getElementById("cineImg").src = asset(escenas[idx].img);
+    document.getElementById("cineTexto").textContent = escenas[idx].texto;
+  };
+  document.getElementById("btnEntrar").onclick = () => irAPagina(1);
+}
+
+function renderEntradaLaberinto() {
+  tituloEl.textContent = "Laberinto de Rescate";
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <p>Pasa los 5 desafíos para rescatarme.</p>
+      <img class="media-pagina" src="${asset("Laberinto.jpeg")}" alt="Laberinto" />
+      <button id="btnN1" class="btn-accion" type="button">Empezar Nivel 1: Sopa de Letras →</button>
+    </div>
+  `;
+  document.getElementById("btnN1").onclick = () => irAPagina(2);
+}
+
+function renderNivel1Sopa() {
+  tituloEl.textContent = "Nivel 1: Sopa de Letras";
+  const filas = [
+    "CARIÑOPAASFCRI", "AMIVIDAFASRDDRR", "ÑOMNEEZTZERDGF", "TRBDWEEDEIEDCN",
+    "VGGSDDSRZTZSZP", "KAURNY ESREFTNI", "NWROPUSZVAXLAC", "AERDYRCXFMADEN",
+    "ÑQDFOEUFGOSFHI", "FHOJBDCFHZZHC",  "PAPRENHDAZILEF", "ADMASEATRGHXT",
+    "PACDORRARSDYXR", "ISLKJPUSAXFDTG", "ANENAAAACSABEB"
+  ].map((r) => r.replace(/\s+/g, "").padEnd(15, "A").slice(0, 15));
+
+  const palabras16 = [
+    "CARIÑO", "AMOR", "PAPI", "PAZ",
+    "NENA", "FELIZ", "TE AMO", "CARRO",
+    "ESCUCHAR", "APRENDER", "CREER", "CARIÑO 2",
+    "PICNIC", "BEBE", "BESO", "MI VIDA"
+  ];
+  const normalizar = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "").toUpperCase();
+
+  let seleccion = [];
+  let segundos = 120;
+
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <div class="hud-sopa">
+        <span id="timerSopa" class="timer-badge">⏱ 02:00</span>
+        <span id="progresoSopa">Encontradas: ${estado.sopaEncontradas.size}/16</span>
+      </div>
+      <div class="sopa-layout">
+        <div class="sopa-grid" id="sopaGrid"></div>
+        <div>
+          <h3 style="margin-bottom:8px">16 Palabras</h3>
+          <ul class="lista-palabras" id="listaPalabras"></ul>
+          <button id="btnConfirmar" class="btn-accion" type="button" style="margin-top:10px;width:100%">Confirmar palabra</button>
+          <button id="btnLimpiar" class="btn-accion" type="button" style="margin-top:6px;width:100%">Limpiar selección</button>
+          <button id="btnN2" class="btn-accion" type="button" style="margin-top:8px;width:100%" ${estado.sopaEncontradas.size < 16 ? "disabled" : ""}>Siguiente: Números →</button>
+        </div>
+      </div>
+      <div id="castigoCelos" class="castigo-box" style="display:none">
+        <h3>¡Se acabó el tiempo! 😈</h3>
+        <p style="margin-top:6px">Mira lo que está pasando por tardarte...</p>
+        <img class="media-pagina" src="${asset("Ella.jpeg")}" alt="Chica celos" />
+        <button id="btnReintentarSopa" class="btn-accion" type="button">Reintentar (2:00)</button>
+      </div>
+    </div>
+  `;
+
+  const gridEl = document.getElementById("sopaGrid");
+  const listaEl = document.getElementById("listaPalabras");
+  const timerEl = document.getElementById("timerSopa");
+
+  const pintarLista = () => {
+    listaEl.innerHTML = palabras16
+      .map((p) => `<li class="${estado.sopaEncontradas.has(normalizar(p)) ? "done" : ""}">${p}</li>`)
+      .join("");
+    document.getElementById("progresoSopa").textContent = `Encontradas: ${estado.sopaEncontradas.size}/16`;
+    document.getElementById("btnN2").disabled = estado.sopaEncontradas.size < 16;
+  };
+
+  for (let r = 0; r < 15; r++) {
+    for (let c = 0; c < 15; c++) {
+      const cell = document.createElement("div");
+      cell.className = "celda";
+      cell.dataset.key = `${r},${c}`;
+      cell.textContent = filas[r][c];
+      cell.onclick = () => {
+        const key = `${r},${c}`;
+        const i = seleccion.indexOf(key);
+        if (i >= 0) { seleccion.splice(i, 1); cell.classList.remove("sel"); }
+        else { seleccion.push(key); cell.classList.add("sel"); }
+      };
+      gridEl.appendChild(cell);
+    }
+  }
+
+  const limpiarSel = () => {
+    seleccion = [];
+    gridEl.querySelectorAll(".sel").forEach((el) => el.classList.remove("sel"));
+  };
+
+  document.getElementById("btnConfirmar").onclick = () => {
+    const letras = seleccion.map((k) => { const [r, c] = k.split(",").map(Number); return filas[r][c]; }).join("");
+    const norm = normalizar(letras);
+    const rev = normalizar([...letras].reverse().join(""));
+    const match = palabras16.find((p) => !estado.sopaEncontradas.has(normalizar(p)) && (normalizar(p) === norm || normalizar(p) === rev));
+    if (match) {
+      estado.sopaEncontradas.add(normalizar(match));
+      seleccion.forEach((k) => gridEl.querySelector(`[data-key="${k}"]`)?.classList.add("found"));
+      limpiarSel();
+      pintarLista();
+      if (estado.sopaEncontradas.size >= 16) limpiarTimers();
+    } else {
+      alert("Esa selección no coincide con una palabra pendiente.");
+    }
+  };
+  document.getElementById("btnLimpiar").onclick = limpiarSel;
+  document.getElementById("btnN2").onclick = () => irAPagina(3);
+
+  const iniciarTimer = () => {
+    limpiarTimers();
+    segundos = 120;
+    document.getElementById("castigoCelos").style.display = "none";
+    const pintar = () => {
+      const m = String(Math.floor(segundos / 60)).padStart(2, "0");
+      const s = String(segundos % 60).padStart(2, "0");
+      timerEl.textContent = `⏱ ${m}:${s}`;
+      timerEl.classList.toggle("urgente", segundos <= 20);
+    };
+    pintar();
+    timerSopaId = setInterval(() => {
+      if (estado.sopaEncontradas.size >= 16) return limpiarTimers();
+      segundos--;
+      pintar();
+      if (segundos <= 0) {
+        limpiarTimers();
+        document.getElementById("castigoCelos").style.display = "block";
+      }
+    }, 1000);
+  };
+
+  document.getElementById("btnReintentarSopa").onclick = () => {
+    estado.sopaEncontradas.clear();
+    gridEl.querySelectorAll(".found").forEach((el) => el.classList.remove("found"));
+    limpiarSel();
+    pintarLista();
+    iniciarTimer();
+  };
+
+  pintarLista();
+  iniciarTimer();
+}
+
+function renderNivel2Numeros() {
+  tituloEl.textContent = "Nivel 2: Conectar Números";
+  const pts = Array.from({ length: 28 }, (_, i) => {
+    const t = (i / 28) * Math.PI * 2;
+    return {
+      n: i + 1,
+      x: 250 + 16 * Math.pow(Math.sin(t), 3) * 11,
+      y: 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 11
+    };
+  });
+  let actual = estado.puntosConectados;
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <p>Une los puntos 1 → 28 para formar el corazón.</p>
+      <canvas id="canvasPuntos" width="500" height="440" class="media-pagina" style="background:#fff;cursor:pointer"></canvas>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button id="btnResetPuntos" class="btn-accion" type="button">Reiniciar</button>
+        <button id="btnN3" class="btn-accion" type="button" ${actual < 28 ? "disabled" : ""}>Siguiente: 5 Llaves →</button>
+      </div>
+    </div>
+  `;
+  const c = document.getElementById("canvasPuntos");
+  const ctx = c.getContext("2d");
+  const dibujar = () => {
+    ctx.clearRect(0, 0, c.width, c.height);
+    if (actual > 1) {
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < actual; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = "#d91124"; ctx.lineWidth = 4; ctx.stroke();
+    }
+    pts.forEach((p, i) => {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+      ctx.fillStyle = i < actual ? "#d91124" : i === actual ? "#ff9f1c" : "#f2849e";
+      ctx.fill();
+      ctx.fillStyle = "#111"; ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.n, p.x, p.y);
+    });
+    document.getElementById("btnN3").disabled = actual < 28;
+  };
+  c.onclick = (e) => {
+    const r = c.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * c.width;
+    const y = ((e.clientY - r.top) / r.height) * c.height;
+    if (pts[actual] && Math.hypot(x - pts[actual].x, y - pts[actual].y) <= 22) {
+      actual++; estado.puntosConectados = actual; dibujar();
+    }
+  };
+  document.getElementById("btnResetPuntos").onclick = () => { actual = 0; estado.puntosConectados = 0; dibujar(); };
+  document.getElementById("btnN3").onclick = () => irAPagina(4);
+  dibujar();
+}
+
+function renderNivel3Llaves() {
+  tituloEl.textContent = "Nivel 3: Buscar 5 Llaves";
+  const llaves = [
+    { id: 1, x: 14, y: 20 }, { id: 2, x: 82, y: 18 }, { id: 3, x: 50, y: 52 },
+    { id: 4, x: 18, y: 82 }, { id: 5, x: 84, y: 78 }
+  ];
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <p>Alumbra con tu lámpara: <strong id="llavesCount">${estado.llavesEncontradas.size}/5</strong></p>
+      <div id="zonaLampara" style="position:relative;height:360px;border-radius:16px;overflow:hidden;background:url('${asset("Laberinto.jpeg")}') center/cover;cursor:none;margin:12px 0">
+        <div id="oscuridad" style="position:absolute;inset:0;background:radial-gradient(circle 78px at 50% 50%, transparent 0%, rgba(0,0,0,0.96) 100%)"></div>
+      </div>
+      <button id="btnN4" class="btn-accion" type="button" ${estado.llavesEncontradas.size < 5 ? "disabled" : ""}>Siguiente: 4 Candados →</button>
+    </div>
+  `;
+  const zona = document.getElementById("zonaLampara");
+  const osc = document.getElementById("oscuridad");
+  llaves.forEach((l) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn-accion";
+    b.textContent = estado.llavesEncontradas.has(l.id) ? "✅" : "🗝️";
+    b.style.cssText = `position:absolute;left:${l.x}%;top:${l.y}%;transform:translate(-50%,-50%);z-index:2`;
+    b.onclick = () => {
+      estado.llavesEncontradas.add(l.id); b.textContent = "✅";
+      document.getElementById("llavesCount").textContent = `${estado.llavesEncontradas.size}/5`;
+      if (estado.llavesEncontradas.size >= 5) document.getElementById("btnN4").disabled = false;
+    };
+    zona.appendChild(b);
+  });
+  const luz = (cx, cy) => {
+    const r = zona.getBoundingClientRect();
+    osc.style.background = `radial-gradient(circle 78px at ${cx - r.left}px ${cy - r.top}px, transparent 0%, rgba(0,0,0,0.96) 100%)`;
+  };
+  zona.onmousemove = (e) => luz(e.clientX, e.clientY);
+  zona.ontouchmove = (e) => { if (e.touches[0]) luz(e.touches[0].clientX, e.touches[0].clientY); };
+  document.getElementById("btnN4").onclick = () => irAPagina(5);
+}
+
+function renderNivel4Candados() {
+  tituloEl.textContent = "Nivel 4: Los 4 Candados";
+  const retos = [{ a: 14, b: 19 }, { a: 27, b: 35 }, { a: 48, b: 26 }, { a: 63, b: 37 }];
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <p>Resuelve cada suma para abrir los 4 candados.</p>
+      <div class="candados-grid" id="candadosGrid"></div>
+      <button id="btnN5" class="btn-accion" type="button" style="margin-top:14px" ${estado.candadosAbiertos.every(Boolean) ? "" : "disabled"}>Siguiente: Batalla de Pintura →</button>
+    </div>
+  `;
+  const grid = document.getElementById("candadosGrid");
+  retos.forEach((r, i) => {
+    const abierta = estado.candadosAbiertos[i];
+    const box = document.createElement("div");
+    box.className = `candado-box ${abierta ? "abierto" : ""}`;
+    box.innerHTML = `
+      <strong>${abierta ? "🔓" : "🔒"} Candado ${i + 1}</strong>
+      <span>¿Cuánto es ${r.a} + ${r.b}?</span>
+      <input type="number" id="sum-${i}" value="${abierta ? r.a + r.b : ""}" ${abierta ? "disabled" : ""} />
+      <button type="button" class="btn-accion" id="btnSum-${i}" ${abierta ? "disabled" : ""}>Abrir</button>
+    `;
+    grid.appendChild(box);
+    box.querySelector(`#btnSum-${i}`).onclick = () => {
+      if (Number(box.querySelector(`#sum-${i}`).value) === r.a + r.b) {
+        estado.candadosAbiertos[i] = true; renderNivel4Candados();
+      } else alert("Suma incorrecta.");
+    };
+  });
+  document.getElementById("btnN5").onclick = () => irAPagina(6);
+}
+
+function renderNivel5Pintura() {
+  tituloEl.textContent = "Nivel 5: Batalla de Pintura";
+  let hpJ = 3, hpE = 3, jx = 80, jy = 180, ex = 460, ey = 180, dirE = 1, tiro = 0;
+  const balas = [];
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <p id="hudBatalla">Tus vidas: ❤️❤️❤️ | Chica: 💜💜💜</p>
+      <canvas id="arenaPintura" width="600" height="360" class="media-pagina" style="cursor:crosshair"></canvas>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn-accion" type="button" data-m="up">↑</button>
+        <button class="btn-accion" type="button" data-m="down">↓</button>
+        <button class="btn-accion" type="button" data-m="left">←</button>
+        <button class="btn-accion" type="button" data-m="right">→</button>
+        <button class="btn-accion" type="button" id="btnDisparo">🎨 Disparar</button>
+      </div>
+      <div id="rescateBox" style="display:none;margin-top:14px">
+        <img class="media-pagina" src="${asset("Al Rescate.jpeg")}" alt="Rescate" />
+        <button id="btnPostRescate" class="btn-accion" type="button">Ver Video Juntos →</button>
+      </div>
+    </div>
+  `;
+  const c = document.getElementById("arenaPintura");
+  const ctx = c.getContext("2d");
+  const mover = (m) => {
+    if (m === "up") jy = Math.max(25, jy - 18);
+    if (m === "down") jy = Math.min(335, jy + 18);
+    if (m === "left") jx = Math.max(25, jx - 18);
+    if (m === "right") jx = Math.min(520, jx + 18);
+  };
+  document.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => mover(b.dataset.m)));
+  const disparar = () => {
+    const cols = ["#ff3b6b", "#ffd454", "#38e8ff", "#a78bfa"];
+    balas.push({ x: jx + 22, y: jy, vx: 7, color: cols[balas.length % cols.length], deJugador: true });
+  };
+  document.getElementById("btnDisparo").onclick = disparar;
+  c.onclick = disparar;
+  const loop = setInterval(() => {
+    if (paginaActual !== 6 || hpJ <= 0 || hpE <= 0) return clearInterval(loop);
+    ey += dirE * 3.2;
+    if (ey < 35 || ey > 325) dirE *= -1;
+    if (++tiro % 65 === 0) balas.push({ x: ex - 22, y: ey, vx: -5.2, color: "#ff5c8a", deJugador: false });
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "#ff4d6d"; ctx.beginPath(); ctx.arc(jx, jy, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#9b5de5"; ctx.beginPath(); ctx.arc(ex, ey, 20, 0, Math.PI * 2); ctx.fill();
+    for (let i = balas.length - 1; i >= 0; i--) {
+      const b = balas[i]; b.x += b.vx;
+      ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fill();
+      if (b.deJugador && Math.hypot(b.x - ex, b.y - ey) < 26) { hpE--; balas.splice(i, 1); }
+      else if (!b.deJugador && Math.hypot(b.x - jx, b.y - jy) < 24) { hpJ--; balas.splice(i, 1); }
+      else if (b.x < -20 || b.x > c.width + 20) balas.splice(i, 1);
+    }
+    document.getElementById("hudBatalla").textContent = `Tus vidas: ${"❤️".repeat(Math.max(0, hpJ))} | Chica: ${"💜".repeat(Math.max(0, hpE))}`;
+    if (hpJ <= 0) { clearInterval(loop); alert("Te dieron 3 veces. Regresas a los candados."); irAPagina(5); }
+    else if (hpE <= 0) { clearInterval(loop); document.getElementById("rescateBox").style.display = "block"; document.getElementById("btnPostRescate").onclick = () => irAPagina(7); }
+  }, 30);
+}
+
+function renderVideoJuntos() {
+  tituloEl.textContent = "¡Rescatados! — Video Juntos";
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <video class="media-pagina" src="${asset("VideoJuntos.mp4")}" controls autoplay loop playsinline></video>
+      <button id="btnPuzzle" class="btn-accion" type="button">Ir al Rompecabezas (32 partes) →</button>
+    </div>
+  `;
+  document.getElementById("btnPuzzle").onclick = () => irAPagina(8);
+}
+
+function renderRompecabezas32() {
+  tituloEl.textContent = "Rompecabezas de 32 Partes";
+  const cols = 8, rows = 4, total = cols * rows;
+  const piezas = Array.from({ length: total }, (_, i) => i);
+  if (!estado.rompecabezasListo) piezas.sort(() => Math.random() - 0.5);
+  let sel = null;
+  contenedor.innerHTML = `
+    <div class="panel-pagina">
+      <p style="margin-bottom:12px">Toca dos piezas para intercambiarlas.</p>
+      <div class="puzzle-grid" id="puzzleGrid"></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+        <button id="btnResolverDemo" class="btn-accion" type="button">Completar rápido</button>
+        <button id="btnFinal" class="btn-accion" type="button">Ir al Corazón Final →</button>
+      </div>
+    </div>
+  `;
+  const grid = document.getElementById("puzzleGrid");
+  const pintar = () => {
+    grid.innerHTML = "";
+    piezas.forEach((orig, pos) => {
+      const div = document.createElement("div");
+      div.className = `pieza ${sel === pos ? "sel" : ""}`;
+      div.style.backgroundImage = `url('${asset("Foto Rompecabezas.jpeg")}')`;
+      div.style.backgroundPosition = `${((orig % cols) / (cols - 1)) * 100}% ${(Math.floor(orig / cols) / (rows - 1)) * 100}%`;
+      div.onclick = () => {
+        if (sel === null) { sel = pos; pintar(); }
+        else { [piezas[sel], piezas[pos]] = [piezas[pos], piezas[sel]]; sel = null; pintar(); }
+      };
+      grid.appendChild(div);
+    });
+  };
+  document.getElementById("btnResolverDemo").onclick = () => { for (let i = 0; i < total; i++) piezas[i] = i; estado.rompecabezasListo = true; pintar(); };
+  document.getElementById("btnFinal").onclick = () => irAPagina(9);
+  pintar();
+}
+
+renderPagina();
