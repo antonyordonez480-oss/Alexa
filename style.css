@@ -7,7 +7,9 @@
 body {
   min-height: 100vh;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, #a30b1d 0%, #4d040c 55%, #190104 100%);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(255, 25, 65, 0.45) 0%, rgba(168, 34, 56, 0.35) 45%, rgba(56, 7, 16, 0.92) 100%),
+    repeating-radial-gradient(circle at 50% 50%, #9e2a3b 0px, #6e1424 22px, #b83b4d 44px);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #fff;
   display: flex;
@@ -16,23 +18,23 @@ body {
   position: relative;
 }
 
-/* Luz roja envolvente tipo cámara cardíaca */
+/* Resplandor neón rojo sincronizado con el latido */
 .bg-glow {
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 48%, rgba(255, 35, 65, 0.34) 0%, rgba(160, 8, 28, 0.18) 48%, rgba(25, 1, 5, 0.55) 100%);
+    radial-gradient(circle at 50% 46%, rgba(255, 45, 95, 0.35) 0%, rgba(255, 10, 45, 0.14) 52%, rgba(20, 1, 5, 0.45) 100%);
   animation: pulsoFondo 1.15s infinite ease-in-out;
   pointer-events: none;
   z-index: 2;
 }
 
 @keyframes pulsoFondo {
-  0%, 100% { opacity: 0.8; transform: scale(1); }
-  14%      { opacity: 1; transform: scale(1.03); }
-  28%      { opacity: 0.86; transform: scale(1.01); }
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  14%      { opacity: 1;    transform: scale(1.03); }
+  28%      { opacity: 0.85; transform: scale(1.01); }
   42%      { opacity: 0.98; transform: scale(1.025); }
-  70%      { opacity: 0.8; transform: scale(1); }
+  70%      { opacity: 0.78; transform: scale(1); }
 }
 
 #heart3d {
@@ -60,13 +62,13 @@ body {
   font-size: clamp(1.6rem, 4.6vw, 2.7rem);
   font-weight: 800;
   letter-spacing: 0.4px;
-  text-shadow: 0 0 24px rgba(255, 45, 85, 1), 0 4px 14px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 0 24px rgba(255, 35, 80, 1), 0 4px 14px rgba(0, 0, 0, 0.85);
 }
 
 .header p {
   margin-top: 4px;
   font-size: clamp(0.88rem, 2vw, 1.05rem);
-  opacity: 0.95;
+  opacity: 0.96;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
 }
 
@@ -77,8 +79,8 @@ body {
   z-index: 10;
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 110, 135, 0.7);
-  background: rgba(45, 3, 10, 0.75);
+  border: 1px solid rgba(255, 130, 155, 0.75);
+  background: rgba(65, 6, 18, 0.78);
   color: #fff;
   font-weight: 600;
   cursor: pointer;
@@ -138,7 +140,7 @@ body {
   font-weight: 600;
   padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(25, 2, 6, 0.72);
-  border: 1px solid rgba(255, 110, 135, 0.5);
+  background: rgba(40, 4, 12, 0.76);
+  border: 1px solid rgba(255, 130, 155, 0.55);
   backdrop-filter: blur(4px);
 }
