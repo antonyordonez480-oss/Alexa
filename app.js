@@ -1,9 +1,9 @@
 // ==========================================
-// 1. ESCENA 3D — CAVIDAD OSCURA + CORAZÓN
+// 1. ESCENA 3D — ROJO SANGRE VIVO (SIN QUEMAR)
 // ==========================================
 const canvas3D = document.getElementById("heart3d");
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x140203, 0.06);
+scene.fog = new THREE.FogExp2(0x220306, 0.048);
 
 const camera = new THREE.PerspectiveCamera(
   45,
@@ -66,77 +66,76 @@ function crearTexturaRoja(base, clara, oscura) {
   return tex;
 }
 
-const texCavidad = crearTexturaRoja("#260306", "#54080e", "#0a0102");
-const texMusculo = crearTexturaRoja("#4a050b", "#7a0c15", "#170103");
+// Tonos sangre real (ni quemado/negro, ni rosa chicle)
+const texCavidad = crearTexturaRoja("#3d050a", "#780d17", "#140103");
+const texMusculo = crearTexturaRoja("#7a0b15", "#b81828", "#2e0307");
 
-// Cavidad oscura sin emisión rosada
 const cavidad = new THREE.Mesh(
   new THREE.SphereGeometry(13.5, 48, 48),
   new THREE.MeshStandardMaterial({
     map: texCavidad,
     bumpMap: texCavidad,
-    bumpScale: 0.4,
-    emissive: 0x000000,
-    roughness: 0.9,
+    bumpScale: 0.38,
+    emissive: 0x240205,
+    emissiveIntensity: 0.35,
+    roughness: 0.85,
     metalness: 0.05,
     side: THREE.BackSide
   })
 );
 scene.add(cavidad);
 
-// Luces controladas para evitar tonos rosados/magenta
-scene.add(new THREE.AmbientLight(0x330808, 1.1));
+// Luces balanceadas para ver volumen y venas sin quemar el corazón
+scene.add(new THREE.AmbientLight(0x5c1118, 1.35));
 
-const mainLight = new THREE.PointLight(0xffffff, 1.4, 28);
-mainLight.position.set(2.5, 2.8, 5.5);
+const mainLight = new THREE.PointLight(0xfff0ee, 2.6, 28);
+mainLight.position.set(2.8, 3.0, 5.8);
 scene.add(mainLight);
 
-const neonBackLight = new THREE.PointLight(0xb30000, 4.5, 22);
+const neonBackLight = new THREE.PointLight(0xd90a1c, 6.0, 24);
 neonBackLight.position.set(0, 0.2, -3.5);
 scene.add(neonBackLight);
 
-const rimLight = new THREE.PointLight(0x800000, 2.0, 20);
-rimLight.position.set(-3.2, 1.2, 1.5);
+const rimLight = new THREE.PointLight(0xff1e2d, 2.8, 22);
+rimLight.position.set(-3.4, 1.2, 2.0);
 scene.add(rimLight);
 
-// Materiales del corazón
 const matOrganico = new THREE.MeshStandardMaterial({
   map: texMusculo,
   bumpMap: texMusculo,
-  bumpScale: 0.12,
-  color: 0x5c080d,
-  emissive: 0x1a0102,
-  emissiveIntensity: 0.35,
-  roughness: 0.52,
+  bumpScale: 0.1,
+  color: 0x99121f,
+  emissive: 0x3b0409,
+  emissiveIntensity: 0.45,
+  roughness: 0.46,
   metalness: 0.08
 });
 
 const matArteria = new THREE.MeshStandardMaterial({
-  color: 0x9e0b0f,
-  emissive: 0x660000,
-  emissiveIntensity: 0.65,
-  roughness: 0.38
+  color: 0xd91124,
+  emissive: 0x99000f,
+  emissiveIntensity: 0.85,
+  roughness: 0.34
 });
 
 const matVenaAzul = new THREE.MeshStandardMaterial({
-  color: 0x1d1b3a,
-  emissive: 0x0a091a,
-  emissiveIntensity: 0.3,
-  roughness: 0.45
+  color: 0x2c2459,
+  emissive: 0x160f38,
+  emissiveIntensity: 0.45,
+  roughness: 0.42
 });
 
 const heartGroup = new THREE.Group();
 scene.add(heartGroup);
 
-// Halo trasero rojo oscuro
 const haloSprite = (() => {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext("2d");
-  const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 126);
-  g.addColorStop(0, "rgba(180, 0, 0, 0.55)");
-  g.addColorStop(0.5, "rgba(100, 0, 0, 0.2)");
+  const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 126);
+  g.addColorStop(0, "rgba(210, 12, 28, 0.62)");
+  g.addColorStop(0.5, "rgba(130, 4, 14, 0.22)");
   g.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
@@ -148,7 +147,7 @@ const haloSprite = (() => {
       depthWrite: false
     })
   );
-  s.scale.set(7.4, 7.4, 1);
+  s.scale.set(7.6, 7.6, 1);
   s.position.set(0, 0.1, -1.6);
   return s;
 })();
@@ -182,7 +181,6 @@ function crearTubo(puntos, radio, material) {
   return new THREE.Mesh(new THREE.TubeGeometry(curve, 32, radio, 14, false), material);
 }
 
-// Vasos principales
 heartGroup.add(crearTubo([
   new THREE.Vector3(-0.08, 0.55, 0.05),
   new THREE.Vector3(-0.1, 1.36, 0.02),
@@ -212,7 +210,6 @@ heartGroup.add(crearTubo([
   new THREE.Vector3(-0.92, 1.24, 0.22)
 ], 0.15, matVenaAzul));
 
-// Red coronaria
 const redVenas = [
   { pts: [[0.1, 0.5, 0.84], [-0.04, 0.05, 0.96], [-0.16, -0.58, 0.86], [-0.32, -1.18, 0.56]], r: 0.036, mat: matArteria },
   { pts: [[-0.02, 0.15, 0.95], [0.35, -0.1, 0.92], [0.68, -0.42, 0.72]], r: 0.022, mat: matArteria },
@@ -228,10 +225,9 @@ redVenas.forEach((v) => {
   heartGroup.add(crearTubo(v.pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), v.r, v.mat));
 });
 
-// Glóbulos rojos flotando
 const globulos = [];
 const globGeo = new THREE.TorusGeometry(0.08, 0.045, 8, 16);
-const globMat = new THREE.MeshStandardMaterial({ color: 0x990814, emissive: 0x330104, roughness: 0.4 });
+const globMat = new THREE.MeshStandardMaterial({ color: 0xb80b1c, emissive: 0x450208, roughness: 0.36 });
 for (let i = 0; i < 32; i++) {
   const g = new THREE.Mesh(globGeo, globMat);
   g.position.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 6.5, (Math.random() - 0.5) * 5 - 1);
@@ -242,7 +238,6 @@ for (let i = 0; i < 32; i++) {
   globulos.push({ mesh: g, vel: 0.004 + Math.random() * 0.008, rot: 0.01 + Math.random() * 0.02 });
 }
 
-// Rotación interactiva con mouse/dedo
 let isDragging = false;
 let prevX = 0;
 let targetRotY = 0;
@@ -254,7 +249,6 @@ window.addEventListener("pointermove", (e) => {
   prevX = e.clientX;
 });
 
-// Loop de animación (latido lub-dub)
 const clock = new THREE.Clock();
 function animar() {
   requestAnimationFrame(animar);
@@ -266,8 +260,8 @@ function animar() {
   else if (cycle > 0.24 && cycle < 0.38) pulse = 1 + Math.sin(((cycle - 0.24) / 0.14) * Math.PI) * 0.06;
 
   heartGroup.scale.set(pulse, pulse, pulse);
-  haloSprite.scale.set(7.4 * pulse, 7.4 * pulse, 1);
-  matArteria.emissiveIntensity = 0.6 + (pulse - 1) * 8;
+  haloSprite.scale.set(7.6 * pulse, 7.6 * pulse, 1);
+  matArteria.emissiveIntensity = 0.78 + (pulse - 1) * 9;
 
   if (!isDragging) targetRotY += 0.003;
   heartGroup.rotation.y += (targetRotY - heartGroup.rotation.y) * 0.08;
@@ -292,8 +286,71 @@ window.addEventListener("resize", () => {
 });
 
 // ==========================================
-// 2. QUITAR FONDO VERDE A LAS 4 FOTOS
+// 2. VIDEOS: VideoReal.mp4 Y VideoAnime.mp4
 // ==========================================
+
+// A) VideoReal.mp4 (con fondo de corazones: se integra con bordes difuminados)
+function montarVideoNormal(canvasId, videoSrc) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+
+  const video = document.createElement("video");
+  video.src = videoSrc;
+  video.loop = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.autoplay = true;
+  video.style.width = "100%";
+  video.style.maxWidth = "210px";
+  video.style.borderRadius = "18px";
+  video.style.boxShadow = "0 0 22px rgba(200, 15, 30, 0.55)";
+  video.style.webkitMaskImage = "radial-gradient(ellipse 92% 92% at 50% 50%, #000 72%, transparent 100%)";
+  video.style.maskImage = "radial-gradient(ellipse 92% 92% at 50% 50%, #000 72%, transparent 100%)";
+
+  canvas.replaceWith(video);
+  video.play().catch(() => {});
+}
+
+// B) VideoAnime.mp4 (con fondo verde: chroma key en vivo en el canvas)
+function montarVideoChroma(canvasId, videoSrc) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+  const video = document.createElement("video");
+  video.src = videoSrc;
+  video.loop = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.autoplay = true;
+  video.crossOrigin = "anonymous";
+
+  video.addEventListener("loadeddata", () => {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    function dibujarCuadro() {
+      if (!video.paused && !video.ended) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = frame.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (g > 95 && g > r * 1.18 && g > b * 1.18) {
+            d[i + 3] = 0;
+          }
+        }
+        ctx.putImageData(frame, 0, 0);
+      }
+      requestAnimationFrame(dibujarCuadro);
+    }
+    dibujarCuadro();
+  });
+
+  video.play().catch(() => {});
+}
+
+// C) Imágenes restantes (Roblox y Free Fire) con chroma key
 function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
@@ -301,10 +358,6 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.src = imgSrc;
-
-  img.onerror = () => {
-    console.warn(`No se encontró la imagen: ${imgSrc}. Revisa el nombre y mayúsculas en tu repo.`);
-  };
 
   img.onload = () => {
     const halfW = Math.floor(img.width / 2);
@@ -322,7 +375,6 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
       offCtx.drawImage(img, lado * halfW, 0, halfW, h, 0, 0, halfW, h);
       const frame = offCtx.getImageData(0, 0, halfW, h);
       const d = frame.data;
-
       for (let i = 0; i < d.length; i += 4) {
         const r = d[i], g = d[i + 1], b = d[i + 2];
         if (g > 95 && g > r * 1.18 && g > b * 1.18) {
@@ -343,8 +395,9 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
   };
 }
 
-crearParejaChroma("c-real", "real.png", 0);
-crearParejaChroma("c-anime", "anime.png", 400);
+// Llamadas exactas a tus archivos subidos
+montarVideoNormal("c-real", "VideoReal.mp4");
+montarVideoChroma("c-anime", "VideoAnime.mp4");
 crearParejaChroma("c-roblox", "roblox.png", 800);
 crearParejaChroma("c-freefire", "freefire.png", 1200);
 
