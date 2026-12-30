@@ -284,37 +284,89 @@ window.addEventListener("resize", () => {
 });
 
 // ==========================================
-// 2. VIDEOS: QUITAR FONDO OSCURO / CORAZONES
+// 2. VIDEOS: RECORTE REAL EN CANVAS
 // ==========================================
-function aplicarEstiloFlotante(video, src) {
-  video.src = src;
+function aplicarRespaldoElipse(video, canvas) {
+  canvas.style.display = "none";
+  if (!video.parentNode && canvas.parentNode) {
+    video.style.width = "100%";
+    video.style.maxWidth = "220px";
+    video.style.borderRadius = "999px";
+    video.style.webkitMaskImage = "radial-gradient(circle, #000 55%, transparent 72%)";
+    video.style.maskImage = "radial-gradient(circle, #000 55%, transparent 72%)";
+    canvas.parentNode.insertBefore(video, canvas);
+  }
+}
+
+function montarVideoSinFondoCanvas(canvasId, videoSrc) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+  const video = document.createElement("video");
+  video.src = videoSrc;
   video.loop = true;
   video.muted = true;
   video.playsInline = true;
   video.autoplay = true;
-  video.style.width = "100%";
-  video.style.maxWidth = "220px";
-  video.style.height = "auto";
-  video.style.objectFit = "contain";
-  video.style.borderRadius = "20px";
-  video.style.mixBlendMode = "lighten";
-  video.style.filter = "contrast(1.12) saturate(1.08) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.75))";
-  video.style.webkitMaskImage = "radial-gradient(ellipse 84% 88% at 50% 50%, #000 62%, transparent 100%)";
-  video.style.maskImage = "radial-gradient(ellipse 84% 88% at 50% 50%, #000 62%, transparent 100%)";
-}
+  video.crossOrigin = "anonymous";
 
-function montarVideoSinFondo(canvasId, videoSrc) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
+  const work = document.createElement("canvas");
+  const wctx = work.getContext("2d", { willReadFrequently: true });
 
-  const video = document.createElement("video");
-  aplicarEstiloFlotante(video, videoSrc);
+  video.addEventListener("loadeddata", () => {
+    if (!video.videoWidth || !video.videoHeight) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    work.width = canvas.width;
+    work.height = canvas.height;
 
-  video.addEventListener("error", () => {
-    console.warn(`No se pudo cargar ${videoSrc}. Revisa que exista en el repo con ese nombre exacto.`);
+    canvas.style.width = "100%";
+    canvas.style.maxWidth = "220px";
+    canvas.style.height = "auto";
+    canvas.style.borderRadius = "18px";
+    canvas.style.filter = "drop-shadow(0 10px 18px rgba(0, 0, 0, 0.75))";
+
+    function renderFrame() {
+      if (!video.paused && !video.ended) {
+        try {
+          wctx.clearRect(0, 0, work.width, work.height);
+          wctx.drawImage(video, 0, 0, work.width, work.height);
+
+          const img = wctx.getImageData(0, 0, work.width, work.height);
+          const d = img.data;
+
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i];
+            const g = d[i + 1];
+            const b = d[i + 2];
+            const brillo = (r + g + b) / 3;
+
+            if (brillo < 42) {
+              d[i + 3] = 0;
+            } else if (brillo < 75) {
+              d[i + 3] = Math.round(((brillo - 42) / 33) * 255);
+            }
+          }
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.putImageData(img, 0, 0);
+        } catch (e) {
+          aplicarRespaldoElipse(video, canvas);
+          video.play().catch(() => {});
+          return;
+        }
+      }
+      requestAnimationFrame(renderFrame);
+    }
+
+    renderFrame();
   });
 
-  canvas.replaceWith(video);
+  video.addEventListener("error", () => {
+    console.warn(`No se pudo cargar ${videoSrc}.`);
+  });
+
   video.play().catch(() => {});
 }
 
@@ -338,6 +390,10 @@ function montarVideoAnime(canvasId, videoSrc) {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
 
+    canvas.style.width = "100%";
+    canvas.style.maxWidth = "220px";
+    canvas.style.height = "auto";
+
     function dibujarCuadro() {
       if (falloCanvas) return;
       if (!video.paused && !video.ended) {
@@ -358,10 +414,8 @@ function montarVideoAnime(canvasId, videoSrc) {
           ctx.putImageData(frame, 0, 0);
         } catch (err) {
           falloCanvas = true;
-          const fallback = document.createElement("video");
-          aplicarEstiloFlotante(fallback, videoSrc);
-          canvas.replaceWith(fallback);
-          fallback.play().catch(() => {});
+          aplicarRespaldoElipse(video, canvas);
+          video.play().catch(() => {});
           return;
         }
       }
@@ -428,7 +482,7 @@ function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
 }
 
 // Llamadas a tus archivos subidos
-montarVideoSinFondo("c-real", "VideoReal.mp4");
+montarVideoSinFondoCanvas("c-real", "VideoReal.mp4");
 montarVideoAnime("c-anime", "VideoAnime.mp4");
 crearParejaChroma("c-roblox", "roblox.png", 800);
 crearParejaChroma("c-freefire", "freefire.png", 1200);
