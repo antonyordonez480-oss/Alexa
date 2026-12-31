@@ -1,77 +1,125 @@
 // ==========================================
-// 1. ESCENA 3D — CORAZÓN ANATÓMICO FINAL
+// 1. CORAZÓN ANATÓMICO 3D CON THREE.JS
 // ==========================================
 const canvas3D = document.getElementById("heart3d");
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x220306, 0.048);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 0.15, 7.2);
+camera.position.set(0, 0.2, 6.2);
 
 const renderer = new THREE.WebGLRenderer({ canvas: canvas3D, alpha: true, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-function crearTexturaRoja(base, clara, oscura) {
-  const c = document.createElement("canvas");
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 240; i++) {
-    const x = Math.random() * 512, y = Math.random() * 512, r = 14 + Math.random() * 42;
-    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-    g.addColorStop(0, i % 3 === 0 ? clara : oscura);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.globalAlpha = 0.16;
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
-  tex.repeat.set(2, 2);
-  return tex;
-}
+scene.add(new THREE.AmbientLight(0x4a0812, 1.4));
 
-function crearGeometriaCorazon(scale = 0.145, depth = 0.85) {
-  const shape = new THREE.Shape();
-  shape.moveTo(0, -14);
-  for (let i = 0; i <= 120; i++) {
-    const t = (i / 120) * Math.PI * 2;
-    const x = 16 * Math.pow(Math.sin(t), 3);
-    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
-    if (i === 0) shape.moveTo(x * scale, y * scale);
-    else shape.lineTo(x * scale, y * scale);
-  }
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelSegments: 10,
-    steps: 2,
-    bevelSize: 0.45,
-    bevelThickness: 0.45
-  });
-  geo.center();
-  return geo;
-}
+const mainLight = new THREE.PointLight(0xff2244, 4.5, 25);
+mainLight.position.set(2.5, 3, 4);
+scene.add(mainLight);
 
-const texMusculo = crearTexturaRoja("#7a0b15", "#c91c2e", "#2b0206");
-scene.add(new THREE.AmbientLight(0x70151e, 1.5));
-const keyLight = new THREE.PointLight(0xfff2f0, 3.0, 30);
-keyLight.position.set(3.2, 3.6, 6.2);
-scene.add(keyLight);
-const rimLight = new THREE.PointLight(0xff4d6d, 1.8, 25);
-rimLight.position.set(-3.5, -2.0, -4.0);
+const rimLight = new THREE.PointLight(0xff0033, 5, 20);
+rimLight.position.set(-3, 1.5, -3);
 scene.add(rimLight);
 
-const matCorazon = new THREE.MeshStandardMaterial({
-  map: texMusculo, bumpMap: texMusculo, bumpScale: 0.08,
-  color: 0xb81424, emissive: 0x3a0409, emissiveIntensity: 0.42, roughness: 0.38, metalness: 0.08
+const bottomLight = new THREE.PointLight(0x990022, 2.5, 18);
+bottomLight.position.set(0, -4, 2);
+scene.add(bottomLight);
+
+const matOrganico = new THREE.MeshPhysicalMaterial({
+  color: 0x7d0618,
+  emissive: 0x52000e,
+  emissiveIntensity: 0.75,
+  roughness: 0.26,
+  metalness: 0.12,
+  clearcoat: 0.85,
+  clearcoatRoughness: 0.18
+});
+
+const matVena = new THREE.MeshStandardMaterial({
+  color: 0xff1e42,
+  emissive: 0xff0033,
+  emissiveIntensity: 1.6,
+  roughness: 0.3
 });
 
 const heartGroup = new THREE.Group();
-heartGroup.add(new THREE.Mesh(crearGeometriaCorazon(0.145, 0.85), matCorazon));
 scene.add(heartGroup);
+
+const leftVentricle = new THREE.Mesh(new THREE.SphereGeometry(1.15, 48, 48), matOrganico);
+leftVentricle.scale.set(0.95, 1.42, 0.88);
+leftVentricle.position.set(-0.22, -0.35, 0);
+leftVentricle.rotation.z = -0.38;
+heartGroup.add(leftVentricle);
+
+const rightVentricle = new THREE.Mesh(new THREE.SphereGeometry(0.92, 48, 48), matOrganico);
+rightVentricle.scale.set(0.92, 1.25, 0.82);
+rightVentricle.position.set(0.42, -0.18, 0.22);
+rightVentricle.rotation.z = -0.25;
+heartGroup.add(rightVentricle);
+
+const leftAtrium = new THREE.Mesh(new THREE.SphereGeometry(0.58, 36, 36), matOrganico);
+leftAtrium.scale.set(1.05, 0.9, 0.9);
+leftAtrium.position.set(-0.55, 0.68, -0.1);
+heartGroup.add(leftAtrium);
+
+const rightAtrium = new THREE.Mesh(new THREE.SphereGeometry(0.52, 36, 36), matOrganico);
+rightAtrium.scale.set(0.95, 0.95, 0.85);
+rightAtrium.position.set(0.68, 0.62, 0.08);
+heartGroup.add(rightAtrium);
+
+function crearTubo(puntos, radio, material) {
+  const curve = new THREE.CatmullRomCurve3(puntos);
+  const geo = new THREE.TubeGeometry(curve, 32, radio, 16, false);
+  return new THREE.Mesh(geo, material);
+}
+
+heartGroup.add(crearTubo([
+  new THREE.Vector3(-0.08, 0.72, 0.05),
+  new THREE.Vector3(-0.12, 1.48, 0.02),
+  new THREE.Vector3(-0.52, 1.78, -0.1),
+  new THREE.Vector3(-0.78, 1.25, -0.32)
+], 0.26, matOrganico));
+
+heartGroup.add(crearTubo([new THREE.Vector3(-0.18, 1.56, 0.0), new THREE.Vector3(-0.15, 2.08, -0.02)], 0.09, matOrganico));
+heartGroup.add(crearTubo([new THREE.Vector3(-0.38, 1.72, -0.06), new THREE.Vector3(-0.42, 2.15, -0.08)], 0.08, matOrganico));
+heartGroup.add(crearTubo([
+  new THREE.Vector3(0.68, 0.82, 0.02),
+  new THREE.Vector3(0.74, 1.65, -0.05),
+  new THREE.Vector3(0.88, 2.08, -0.08)
+], 0.2, matOrganico));
+heartGroup.add(crearTubo([
+  new THREE.Vector3(0.28, 0.65, 0.35),
+  new THREE.Vector3(0.05, 1.2, 0.32),
+  new THREE.Vector3(-0.98, 1.32, 0.25)
+], 0.16, matOrganico));
+heartGroup.add(crearTubo([
+  new THREE.Vector3(0.12, 0.52, 0.86),
+  new THREE.Vector3(-0.08, 0.02, 0.96),
+  new THREE.Vector3(-0.22, -0.68, 0.82),
+  new THREE.Vector3(-0.35, -1.25, 0.55)
+], 0.032, matVena));
+heartGroup.add(crearTubo([
+  new THREE.Vector3(0.02, 0.15, 0.95),
+  new THREE.Vector3(0.45, -0.25, 0.88),
+  new THREE.Vector3(0.62, -0.78, 0.68)
+], 0.024, matVena));
+heartGroup.add(crearTubo([
+  new THREE.Vector3(-0.15, 0.28, 0.88),
+  new THREE.Vector3(-0.62, -0.1, 0.78),
+  new THREE.Vector3(-0.82, -0.58, 0.52)
+], 0.022, matVena));
+
+const pCount = 90;
+const pPos = new Float32Array(pCount * 3);
+for (let i = 0; i < pCount; i++) {
+  pPos[i * 3] = (Math.random() - 0.5) * 10;
+  pPos[i * 3 + 1] = (Math.random() - 0.5) * 7;
+  pPos[i * 3 + 2] = (Math.random() - 0.5) * 5;
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xff3358, size: 0.06, transparent: true, opacity: 0.8 }));
+scene.add(particles);
 
 let isDragging = false, prevX = 0, targetRotY = 0;
 window.addEventListener("pointerdown", (e) => { isDragging = true; prevX = e.clientX; });
@@ -88,11 +136,15 @@ const clock = new THREE.Clock();
   const t = clock.getElapsedTime();
   const cycle = t % 1.15;
   let pulse = 1;
-  if (cycle < 0.14) pulse = 1 + Math.sin((cycle / 0.14) * Math.PI) * 0.11;
-  else if (cycle > 0.24 && cycle < 0.38) pulse = 1 + Math.sin(((cycle - 0.24) / 0.14) * Math.PI) * 0.065;
+  if (cycle < 0.14) pulse = 1 + Math.sin((cycle / 0.14) * Math.PI) * 0.12;
+  else if (cycle > 0.24 && cycle < 0.38) pulse = 1 + Math.sin(((cycle - 0.24) / 0.14) * Math.PI) * 0.075;
   heartGroup.scale.set(pulse, pulse, pulse);
-  if (!isDragging) targetRotY += 0.004;
+  matVena.emissiveIntensity = 1.2 + (pulse - 1) * 14;
+  matOrganico.emissiveIntensity = 0.65 + (pulse - 1) * 5;
+  if (!isDragging) targetRotY += 0.003;
   heartGroup.rotation.y += (targetRotY - heartGroup.rotation.y) * 0.08;
+  heartGroup.position.y = 0.22 + Math.sin(t * 1.4) * 0.08;
+  particles.rotation.y = t * 0.03;
   renderer.render(scene, camera);
 })();
 
@@ -103,19 +155,8 @@ window.addEventListener("resize", () => {
 });
 
 // ==========================================
-// 2. MÚSICA GENERAL + CANCIÓN "TE AMO"
+// 2. CANCIÓN "TE AMO" + CHROMA VIDA REAL / ANIME
 // ==========================================
-const audio = document.getElementById("audioVals");
-const btnMusica = document.getElementById("btnMusica");
-if (audio && btnMusica) {
-  btnMusica.addEventListener("click", async () => {
-    if (audio.paused) {
-      try { await audio.play(); btnMusica.textContent = "❚❚ Pausar"; }
-      catch { btnMusica.textContent = "Sube vals.mp3"; }
-    } else { audio.pause(); btnMusica.textContent = "▶ Música"; }
-  });
-}
-
 let audioTeAmo = null;
 function detenerTeAmo() {
   if (audioTeAmo) {
@@ -123,6 +164,34 @@ function detenerTeAmo() {
     audioTeAmo.currentTime = 0;
     audioTeAmo.onended = null;
   }
+}
+
+function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = encodeURI(imgSrc);
+  img.onload = () => {
+    const halfW = Math.floor(img.width / 2), h = img.height;
+    canvas.width = halfW; canvas.height = h;
+    const off = document.createElement("canvas"); off.width = halfW; off.height = h;
+    const octx = off.getContext("2d", { willReadFrequently: true });
+    let lado = 0;
+    const draw = () => {
+      octx.clearRect(0, 0, halfW, h);
+      octx.drawImage(img, lado * halfW, 0, halfW, h, 0, 0, halfW, h);
+      const data = octx.getImageData(0, 0, halfW, h);
+      const d = data.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 1] > 95 && d[i + 1] > d[i] * 1.18 && d[i + 1] > d[i + 2] * 1.18) d[i + 3] = 0;
+      }
+      ctx.putImageData(data, 0, 0);
+    };
+    draw();
+    setTimeout(() => setInterval(() => { lado = lado === 0 ? 1 : 0; draw(); }, 1600), offsetMs);
+  };
 }
 
 // ==========================================
@@ -179,7 +248,6 @@ const estado = {
   vidasGlobales: 3,
   sopaEncontradas: new Map(),
   celdaColores: new Map(),
-  puntosConectados: 0,
   llavesEncontradas: new Set(),
   candadosRetos: generarRetosCandados(),
   candadosAbiertos: [false, false, false, false],
@@ -230,25 +298,33 @@ function renderFinalCorazonTeAmo() {
       <p style="font-weight:800;margin-bottom:6px;text-shadow:0 0 12px #000">¡Juntos de nuevo, mi amor!</p>
       <img class="foto-rescate-final" src="${asset("Felices.jpeg")}" alt="Rescate juntos" />
     </div>
+    <div class="universos-fila">
+      <div class="pareja-card">
+        <video src="${asset("VideoJuntos.mp4")}" autoplay loop muted playsinline></video>
+        <span class="etiqueta">Vida Real</span>
+      </div>
+      <div class="pareja-card">
+        <canvas id="c-anime"></canvas>
+        <span class="etiqueta">Anime</span>
+      </div>
+    </div>
     <div class="controles-te-amo">
-      <button id="btnPlayTeAmo" class="btn-accion" type="button">▶ Reproducir TE AMO</button>
-      <span id="estadoTeAmo" style="font-size:0.9rem;color:#ffd454">Escuchando TE AMO...</span>
+      <button id="btnPlayTeAmo" class="btn-accion" type="button">❚❚ Pausar TE AMO</button>
+      <span id="estadoTeAmo" style="font-size:0.9rem;color:#ffd454">Reproduciendo TE AMO...</span>
     </div>
   `;
 
-  if (audio && !audio.paused) audio.pause();
+  crearParejaChroma("c-anime", "anime.png", 400);
 
   audioTeAmo = new Audio(asset("TE AMO.mp3"));
   const estadoEl = document.getElementById("estadoTeAmo");
   const btnPlay = document.getElementById("btnPlayTeAmo");
   const fotoBox = document.getElementById("fotoRescateBox");
 
-  const mostrarFotoFinal = () => {
+  audioTeAmo.onended = () => {
     estadoEl.textContent = "Fin de TE AMO";
     if (fotoBox) fotoBox.style.display = "block";
   };
-
-  audioTeAmo.onended = mostrarFotoFinal;
 
   btnPlay.onclick = async () => {
     if (audioTeAmo.paused) {
@@ -260,10 +336,9 @@ function renderFinalCorazonTeAmo() {
     }
   };
 
-  audioTeAmo.play().then(() => {
-    btnPlay.textContent = "❚❚ Pausar TE AMO";
-  }).catch(() => {
-    estadoEl.textContent = "Toca ▶ Reproducir TE AMO";
+  audioTeAmo.play().catch(() => {
+    btnPlay.textContent = "▶ Reproducir TE AMO";
+    estadoEl.textContent = "Toca para iniciar TE AMO";
   });
 }
 
@@ -297,7 +372,7 @@ function renderPagina() {
     renderEscapando,          // 8
     renderFelices,            // 9
     renderVideoJuntos,        // 10
-    renderRompecabezas32      // 11
+    renderRompecabezas18      // 11
   ];
   vistas[paginaActual]();
 }
@@ -305,7 +380,7 @@ function renderPagina() {
 function crearBloquePierde(idContenedor, onNo, onSi) {
   const subAviso = estado.vidasGlobales <= 0
     ? "¡Te quedaste sin vidas! Se agotaron tus 3 vidas."
-    : "¡Uy! Casi lo logras, inténtalo de nuevo.";
+    : "¡Uy! Perdiste 1 vida, inténtalo de nuevo.";
 
   pantallaPierdeContenido.innerHTML = `
     <p class="pierde-aviso">${subAviso}</p>
@@ -414,9 +489,7 @@ function renderNivel1Sopa() {
     "ANENAAAACSABEB"
   ].map((r) => r.replace(/\s+/g, "").padEnd(15, "A").slice(0, 15).split(""));
 
-  const setWord = (coords, word) => {
-    coords.forEach(([r, c], i) => { filasRaw[r][c] = word[i]; });
-  };
+  const setWord = (coords, word) => coords.forEach(([r, c], i) => { filasRaw[r][c] = word[i]; });
   setWord([[13, 1], [13, 2], [13, 3], [13, 4]], "AMOR");
   setWord([[4, 12], [5, 12], [6, 12], [7, 12], [8, 12], [9, 12]], "PICNIC");
   setWord([[10, 7], [11, 7], [12, 7], [13, 7], [14, 7]], "CARRO");
@@ -777,6 +850,8 @@ function renderNivel4Candados() {
 
   const activarDerrota = () => {
     limpiarTimers(); bloqueado = true;
+    perderVidaGlobal();
+    vidasEl.textContent = `❤️ ${estado.vidasGlobales}/3`;
     crearBloquePierde("pierdeCandado", reiniciarCandadosRandom);
   };
 
@@ -804,7 +879,10 @@ function renderNivel4Candados() {
         avisoEl.textContent = "¡Error! -10s y -1 vida";
         timerEl.textContent = `⏱ 00:${String(segundos).padStart(2, "0")}`;
         timerEl.classList.toggle("urgente", segundos <= 20);
-        if (segundos <= 0 || estado.vidasGlobales <= 0) activarDerrota();
+        if (segundos <= 0 || estado.vidasGlobales <= 0) {
+          limpiarTimers(); bloqueado = true;
+          crearBloquePierde("pierdeCandado", reiniciarCandadosRandom);
+        }
       }
     };
   });
@@ -972,13 +1050,13 @@ function renderFelices() {
 // 11. VIDEO JUNTOS
 function renderVideoJuntos() {
   tituloEl.textContent = "Video Juntos";
-  contenedor.innerHTML = `<div class="panel-pagina"><video class="media-pagina" src="${asset("VideoJuntos.mp4")}" controls autoplay loop playsinline></video><button class="btn-accion" onclick="irAPagina(11)">Resolver Rompecabezas (32 partes) →</button></div>`;
+  contenedor.innerHTML = `<div class="panel-pagina"><video class="media-pagina" src="${asset("VideoJuntos.mp4")}" controls autoplay loop playsinline></video><button class="btn-accion" onclick="irAPagina(11)">Resolver Rompecabezas (18 partes) →</button></div>`;
 }
 
-// 12. ROMPECABEZAS DE 32 PARTES
-function renderRompecabezas32() {
-  tituloEl.textContent = "Rompecabezas de 32 Partes";
-  const cols = 8, rows = 4, total = cols * rows;
+// 12. ROMPECABEZAS DE 18 PARTES (6x3)
+function renderRompecabezas18() {
+  tituloEl.textContent = "Rompecabezas de 18 Partes";
+  const cols = 6, rows = 3, total = cols * rows;
   const piezas = Array.from({ length: total }, (_, i) => i);
   if (!estado.rompecabezasListo) piezas.sort(() => Math.random() - 0.5);
   let sel = null;
