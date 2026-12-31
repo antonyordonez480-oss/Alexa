@@ -117,7 +117,7 @@ body.modo-final #heart3d {
 .pagina-contenedor {
   position: relative;
   z-index: 4;
-  width: min(100%, 1080px);
+  width: min(100%, 1140px);
   margin: 14px auto 26px;
   padding: 0 14px;
   flex: 1;
@@ -145,6 +145,11 @@ body.modo-final #heart3d {
   background: #000;
   margin: 12px auto;
   display: block;
+}
+
+.media-corazon {
+  width: min(100%, 820px);
+  max-height: 560px;
 }
 
 .hud-fila {
@@ -254,7 +259,6 @@ body.modo-final #heart3d {
   box-shadow: 0 0 28px rgba(255, 35, 70, 0.35);
 }
 
-/* Pantalla dedicada a pantalla completa al perder */
 .pantalla-pierde {
   position: fixed;
   inset: 0;
