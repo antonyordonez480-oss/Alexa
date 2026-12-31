@@ -314,36 +314,36 @@ function renderEntradaLaberinto() {
   document.getElementById("btnN1").onclick = () => irAPagina(2);
 }
 
-// 3. NIVEL 1: SOPA DE LETRAS (15x15 con CARRO, AMOR, BEBE, PICNIC, HERMOSA garantizadas)
+// 3. NIVEL 1: SOPA DE LETRAS (15 palabras, cuadrícula original restaurada + AMOR, CARRO, PICNIC, BEBE)
 function renderNivel1Sopa() {
   tituloEl.textContent = "Nivel 1: Sopa de Letras";
   const filas = [
-    "CARIÑOPAASFCRIA", // 0: CARIÑO (0..5)
-    "AMORVIDAFASRDDR", // 1: AMOR (0..3)
-    "HERMOSAZZERDGFA", // 2: HERMOSA (0..6)
-    "TRBDWEEDEIEDCNA", // 3
-    "VGGSDDSRZTZSZPA", // 4
-    "PICNICESREFTNIA", // 5: PICNIC (0..5)
-    "NWROPUSZVAXLACA", // 6
-    "AERDYRCXFMADENA", // 7
-    "ÑQDFOEUFGOSFHIA", // 8
-    "FHOJBDCFHZZHCAA", // 9
-    "PAPRENHDAZILEFA", // 10: APRENDER
-    "ADMASEATRGHXTAA", // 11
-    "CARRODARSDYXRAA", // 12: CARRO (0..4)
-    "ISLKJPUSAXFDTGA", // 13
-    "BEBENAAAACSABEA"  // 14: BEBE (0..3)
+    "CARIÑOPAASFCRIA",
+    "AMORVIDAFASRDDR",
+    "ÑOMNEEZTZERDGFA",
+    "TRBDWEEDEIEDCNA",
+    "VGGSDDSRZTZSZPA",
+    "PICNICESREFTNIA",
+    "NWROPUSZVAXLACA",
+    "AERDYRCXFMADENA",
+    "ÑQDFOEUFGOSFHIA",
+    "FHOJBDCFHZZHCAA",
+    "PAPRENHDAZILEFA",
+    "ADMASEATRGHXTAA",
+    "CARRODARSDYXRAA",
+    "ISLKJPUSAXFDTGA",
+    "BEBENAAAACSABEA"
   ].map((r) => r.replace(/\s+/g, "").padEnd(15, "A").slice(0, 15));
 
-  const palabras16 = [
+  const palabras15 = [
     { label: "CARIÑO",   color: "#ff6b6b" }, { label: "AMOR",     color: "#4ade80" },
     { label: "PAPI",     color: "#38bdf8" }, { label: "PAZ",      color: "#facc15" },
     { label: "NENA",     color: "#f472b6" }, { label: "FELIZ",    color: "#a78bfa" },
     { label: "TE AMO",   color: "#fb923c" }, { label: "CARRO",    color: "#2dd4bf" },
     { label: "ESCUCHAR", color: "#fde047" }, { label: "APRENDER", color: "#60a5fa" },
-    { label: "CREER",    color: "#c084fc" }, { label: "HERMOSA",  color: "#f87171" },
-    { label: "PICNIC",   color: "#34d399" }, { label: "BEBE",     color: "#f9a8d4" },
-    { label: "BESO",     color: "#fb7185" }, { label: "MI VIDA",  color: "#a3e635" }
+    { label: "CREER",    color: "#c084fc" }, { label: "PICNIC",   color: "#34d399" },
+    { label: "BEBE",     color: "#f9a8d4" }, { label: "BESO",     color: "#fb7185" },
+    { label: "MI VIDA",  color: "#a3e635" }
   ];
   const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "").toUpperCase();
 
@@ -356,13 +356,13 @@ function renderNivel1Sopa() {
     <div class="panel-pagina">
       <div class="hud-fila">
         <span id="timerSopa" class="timer-badge">⏱ 02:00</span>
-        <span id="progresoSopa">Encontradas: ${estado.sopaEncontradas.size}/16</span>
+        <span id="progresoSopa">Encontradas: ${estado.sopaEncontradas.size}/15</span>
       </div>
       <div class="sopa-layout">
         <div class="sopa-grid" id="sopaGrid"></div>
         <div>
           <ul class="lista-palabras" id="listaPalabras"></ul>
-          <button id="btnN2" class="btn-accion" type="button" style="margin-top:12px;width:100%" ${estado.sopaEncontradas.size < 16 ? "disabled" : ""}>Siguiente: Números →</button>
+          <button id="btnN2" class="btn-accion" type="button" style="margin-top:12px;width:100%" ${estado.sopaEncontradas.size < 15 ? "disabled" : ""}>Siguiente: Números →</button>
         </div>
       </div>
       <div id="pierdeSopa" class="pierde-box" style="display:none"></div>
@@ -374,13 +374,13 @@ function renderNivel1Sopa() {
   const timerEl = document.getElementById("timerSopa");
 
   const pintarLista = () => {
-    listaEl.innerHTML = palabras16.map((p) => {
+    listaEl.innerHTML = palabras15.map((p) => {
       const k = norm(p.label);
       const done = estado.sopaEncontradas.has(k);
       return `<li class="${done ? "done" : ""}" ${done ? `style="--word-color:${p.color}"` : ""}>${p.label}</li>`;
     }).join("");
-    document.getElementById("progresoSopa").textContent = `Encontradas: ${estado.sopaEncontradas.size}/16`;
-    document.getElementById("btnN2").disabled = estado.sopaEncontradas.size < 16;
+    document.getElementById("progresoSopa").textContent = `Encontradas: ${estado.sopaEncontradas.size}/15`;
+    document.getElementById("btnN2").disabled = estado.sopaEncontradas.size < 15;
   };
 
   const esLineaRectaContigua = (coords) => {
@@ -404,7 +404,7 @@ function renderNivel1Sopa() {
     if (!esLineaRectaContigua(coords)) return;
     const letras = coords.map(([r, c]) => filas[r][c]).join("");
     const a = norm(letras), b = norm([...letras].reverse().join(""));
-    const match = palabras16.find((p) => !estado.sopaEncontradas.has(norm(p.label)) && (norm(p.label) === a || norm(p.label) === b));
+    const match = palabras15.find((p) => !estado.sopaEncontradas.has(norm(p.label)) && (norm(p.label) === a || norm(p.label) === b));
     if (!match) return;
     const k = norm(match.label);
     estado.sopaEncontradas.set(k, match.color);
@@ -415,7 +415,7 @@ function renderNivel1Sopa() {
     });
     limpiarSel();
     pintarLista();
-    if (estado.sopaEncontradas.size >= 16) limpiarTimers();
+    if (estado.sopaEncontradas.size >= 15) limpiarTimers();
   };
 
   const agregarCelda = (cell) => {
@@ -497,7 +497,7 @@ function renderNivel1Sopa() {
     };
     pintar();
     timerId = setInterval(() => {
-      if (estado.sopaEncontradas.size >= 16) return limpiarTimers();
+      if (estado.sopaEncontradas.size >= 15) return limpiarTimers();
       segundos--;
       pintar();
       if (segundos <= 0) {
