@@ -524,26 +524,36 @@ function renderNivel1Sopa() {
   iniciarTimer();
 }
 
-// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-40: 20 pares exactos, sin que quede ninguno solo)
+// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-36: 18 pares exactos, sin saturar el valle ni la punta)
 function renderNivel2Numeros() {
-  tituloEl.textContent = "Nivel 2: Arrastra y Une Pares (1–40)";
-  const TOTAL_PUNTOS = 40;
-  const TOTAL_PARES = 20;
+  tituloEl.textContent = "Nivel 2: Arrastra y Une Pares (1–36)";
+  const TOTAL_PUNTOS = 36;
+  const TOTAL_PARES = 18;
   const W = 820;
   const H = 580;
 
   const puntoCorazon = (t) => ({
     x: W / 2 + 16 * Math.pow(Math.sin(t), 3) * 21.5,
-    y: H / 2 + 26 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 16.5
+    y: H / 2 + 14 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 15.8
   });
 
-  // 40 puntos repartidos por todo el contorno del corazón
-  const posiciones = Array.from({ length: TOTAL_PUNTOS }, (_, k) => {
-    const t = (k / TOTAL_PUNTOS) * Math.PI * 2;
-    return puntoCorazon(t);
-  });
+  // Distribuye 36 puntos evitando el amontonamiento en t=0 (valle) y t=PI (punta)
+  const posiciones = [];
+  const candidatos = 360;
+  const curva = Array.from({ length: candidatos }, (_, i) => puntoCorazon((i / candidatos) * Math.PI * 2));
+  const distMin = 48;
 
-  // Barajar números 1..40 para que ella los busque
+  for (let i = 0; i < curva.length && posiciones.length < TOTAL_PUNTOS; i++) {
+    const p = curva[i];
+    const lejosDeOtros = posiciones.every((prev) => Math.hypot(p.x - prev.x, p.y - prev.y) >= distMin);
+    if (lejosDeOtros) posiciones.push(p);
+  }
+  while (posiciones.length < TOTAL_PUNTOS) {
+    const t = (posiciones.length / TOTAL_PUNTOS) * Math.PI * 2;
+    posiciones.push(puntoCorazon(t));
+  }
+
+  // Barajar números 1..36 para que ella los busque
   const numsDesordenados = Array.from({ length: TOTAL_PUNTOS }, (_, idx) => idx + 1);
   for (let k = numsDesordenados.length - 1; k > 0; k--) {
     const j = Math.floor(Math.random() * (k + 1));
@@ -556,7 +566,7 @@ function renderNivel2Numeros() {
     y: posiciones[idx].y
   }));
 
-  const paresCompletos = new Set(); // 1, 3, 5, ..., 39
+  const paresCompletos = new Set(); // 1, 3, 5, ..., 35
   let parActivo = 1;
   let arrastrandoPar = false;
   let inicioArrastre = null;
