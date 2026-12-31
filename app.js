@@ -136,6 +136,8 @@ let timerId = null;
 
 const contenedor = document.getElementById("pagina-contenedor");
 const escenarioFinal = document.getElementById("escenario-final");
+const pantallaPierde = document.getElementById("pantalla-pierde");
+const pantallaPierdeContenido = document.getElementById("pantalla-pierde-contenido");
 const tituloEl = document.getElementById("tituloPrincipal");
 const subtituloEl = document.getElementById("subtituloPrincipal");
 const btnAnt = document.getElementById("btnAnterior");
@@ -156,15 +158,24 @@ const estado = {
   puntosConectados: 0,
   llavesEncontradas: new Set(),
   candadosAbiertos: [false, false, false, false],
-  rompecabezasListo: false
+  rompecabezasListo: false,
+  fallosPorNivel: {}
 };
 
 function limpiarTimers() {
   if (timerId) { clearInterval(timerId); timerId = null; }
 }
 
+function ocultarPantallaPierde() {
+  if (pantallaPierde) {
+    pantallaPierde.classList.add("oculto");
+    pantallaPierdeContenido.innerHTML = "";
+  }
+}
+
 function irAPagina(idx) {
   limpiarTimers();
+  ocultarPantallaPierde();
   paginaActual = Math.max(0, Math.min(TOTAL_PAGINAS - 1, idx));
   renderPagina();
 }
@@ -191,26 +202,34 @@ function renderPagina() {
   contenedor.innerHTML = "";
 
   const vistas = [
-    renderCinematica,         // 0: Caminando -> Camioneta -> Secuestrado -> Al Rescate -> Escondida -> Celosa -> llevar dentro (entra al laberinto)
-    renderEntradaLaberinto,   // 1: Laberinto
-    renderNivel1Sopa,         // 2: Sopa de letras (2 min, táctil arreglado, colores)
-    renderNivel2Numeros,      // 3: Conectar números (2 min)
-    renderNivel3Llaves,       // 4: 5 llaves con linterna (2 min)
-    renderNivel4Candados,     // 5: 4 candados sumas
-    renderNivel5Pintura,      // 6: Batalla pintura
-    renderDesatando,          // 7: Desatando
-    renderEscapando,          // 8: Escapando
-    renderFelices,            // 9: Felices
-    renderVideoJuntos,        // 10: VideoJuntos.mp4
-    renderRompecabezas32      // 11: Foto Rompecabezas.jpeg
+    renderCinematica,         // 0
+    renderEntradaLaberinto,   // 1
+    renderNivel1Sopa,         // 2
+    renderNivel2Numeros,      // 3
+    renderNivel3Llaves,       // 4
+    renderNivel4Candados,     // 5
+    renderNivel5Pintura,      // 6
+    renderDesatando,          // 7
+    renderEscapando,          // 8
+    renderFelices,            // 9
+    renderVideoJuntos,        // 10
+    renderRompecabezas32      // 11
   ];
   vistas[paginaActual]();
 }
 
-function crearBloquePierde(idContenedor, onNo, onSi) {
-  const box = document.getElementById(idContenedor);
-  box.innerHTML = `
-    <img class="media-pagina" src="${asset("FOTO PIERDE.jpeg")}" alt="FOTO PIERDE" />
+// Pantalla dedicada de derrota con fallo escalonado (1er fallo vs 2do+ fallo)
+function crearBloquePierde(idContenedor, onNo, onSi, nivelKey = `p-${paginaActual}`) {
+  estado.fallosPorNivel[nivelKey] = (estado.fallosPorNivel[nivelKey] || 0) + 1;
+  const falloNum = estado.fallosPorNivel[nivelKey];
+  const imgPierde = falloNum >= 2 ? "FOTO PIERDE 2.jpeg" : "FOTO PIERDE.jpeg";
+  const subAviso = falloNum >= 2
+    ? "¡Segunda vez! Ya subió la presión..."
+    : "Primer fallo... todavía tienes revancha.";
+
+  pantallaPierdeContenido.innerHTML = `
+    <p class="pierde-aviso">${subAviso}</p>
+    <img class="media-pagina" src="${asset(imgPierde)}" alt="${imgPierde}" />
     <h3>¿Estás segura que quieres que besen a Antony?</h3>
     <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap">
       <button id="btnNo" class="btn-accion" type="button">NO (Repetir nivel)</button>
@@ -227,15 +246,22 @@ function crearBloquePierde(idContenedor, onNo, onSi) {
       </div>
     </div>
   `;
-  box.style.display = "block";
-  box.querySelector("#btnNo").onclick = onNo;
-  box.querySelector("#btnSi").onclick = () => {
-    box.querySelector("#finalTriste").style.display = "grid";
+
+  pantallaPierde.classList.remove("oculto");
+  pantallaPierdeContenido.querySelector("#btnNo").onclick = () => {
+    ocultarPantallaPierde();
+    if (onNo) onNo();
+  };
+  pantallaPierdeContenido.querySelector("#btnSi").onclick = () => {
+    pantallaPierdeContenido.querySelector("#finalTriste").style.display = "grid";
     if (onSi) onSi();
   };
+
+  const legacyBox = document.getElementById(idContenedor);
+  if (legacyBox) legacyBox.style.display = "none";
 }
 
-// 1. CINEMÁTICA (al llegar a llevar dentro.jpeg entra directo al laberinto)
+// 1. CINEMÁTICA
 function renderCinematica() {
   tituloEl.textContent = "Historia del Secuestro";
   const escenas = [
@@ -287,7 +313,7 @@ function renderEntradaLaberinto() {
   document.getElementById("btnN1").onclick = () => irAPagina(2);
 }
 
-// 3. NIVEL 1: SOPA DE LETRAS (TÁCTIL + MOUSE ARRASTRABLE + COLORES)
+// 3. NIVEL 1: SOPA DE LETRAS
 function renderNivel1Sopa() {
   tituloEl.textContent = "Nivel 1: Sopa de Letras";
   const filas = [
@@ -303,7 +329,7 @@ function renderNivel1Sopa() {
     { label: "NENA",     color: "#f472b6" }, { label: "FELIZ",    color: "#a78bfa" },
     { label: "TE AMO",   color: "#fb923c" }, { label: "CARRO",    color: "#2dd4bf" },
     { label: "ESCUCHAR", color: "#fde047" }, { label: "APRENDER", color: "#60a5fa" },
-    { label: "CREER",    color: "#c084fc" }, { label: "CARIÑO 2", color: "#f87171" },
+    { label: "CREER",    color: "#c084fc" }, { label: "HERMOSA",  color: "#f87171" },
     { label: "PICNIC",   color: "#34d399" }, { label: "BEBE",     color: "#f9a8d4" },
     { label: "BESO",     color: "#fb7185" }, { label: "MI VIDA",  color: "#a3e635" }
   ];
@@ -443,7 +469,6 @@ function renderNivel1Sopa() {
     estado.sopaEncontradas.clear();
     estado.celdaColores.clear();
     gridEl.querySelectorAll(".found").forEach((el) => { el.classList.remove("found"); el.style.removeProperty("--word-color"); });
-    document.getElementById("pierdeSopa").style.display = "none";
     bloqueado = false;
     segundos = 120;
     pintarLista();
@@ -467,7 +492,7 @@ function renderNivel1Sopa() {
         limpiarTimers();
         bloqueado = true;
         limpiarSel();
-        crearBloquePierde("pierdeSopa", reiniciarSopa);
+        crearBloquePierde("pierdeSopa", reiniciarSopa, null, "sopa");
       }
     }, 1000);
   };
@@ -477,24 +502,38 @@ function renderNivel1Sopa() {
   iniciarTimer();
 }
 
-// 4. NIVEL 2: CONECTAR NÚMEROS (2 MIN + FOTO PIERDE)
+// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-2, 3-4, ..., 49-50) + 2 MIN
 function renderNivel2Numeros() {
-  tituloEl.textContent = "Nivel 2: Conectar Números";
-  const pts = Array.from({ length: 28 }, (_, i) => {
-    const t = (i / 28) * Math.PI * 2;
+  tituloEl.textContent = "Nivel 2: Conectar Números por Pares (1–50)";
+  const TOTAL_PUNTOS = 50;
+  const pts = Array.from({ length: TOTAL_PUNTOS }, (_, i) => {
+    const t = (i / TOTAL_PUNTOS) * Math.PI * 2;
+    const jitterR = ((i * 37) % 11) - 5;
+    const baseX = 250 + 16 * Math.pow(Math.sin(t), 3) * 11.2;
+    const baseY = 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 10.8;
+    const nx = (baseX - 250) / 180;
+    const ny = (baseY - 230) / 180;
     return {
       n: i + 1,
-      x: 250 + 16 * Math.pow(Math.sin(t), 3) * 11,
-      y: 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 11
+      x: baseX + nx * jitterR,
+      y: baseY + ny * jitterR
     };
   });
-  let actual = estado.puntosConectados, segundos = 120;
+
+  const ordenVisual = pts.map((_, i) => i).sort((a, b) => ((a * 17 + 7) % 50) - ((b * 17 + 7) % 50));
+  const paresCompletos = new Set();
+  let parActivo = 0;
+  let primerSeleccionado = null;
+  let segundos = 120;
 
   contenedor.innerHTML = `
     <div class="panel-pagina">
-      <div class="hud-fila"><span id="timerNum" class="timer-badge">⏱ 02:00</span></div>
+      <div class="hud-fila">
+        <span id="timerNum" class="timer-badge">⏱ 02:00</span>
+        <strong id="estadoPar">Une el par: 1 con 2 · Pares: 0/25</strong>
+      </div>
       <canvas id="canvasPuntos" width="500" height="440" class="media-pagina" style="background:#fff;cursor:pointer"></canvas>
-      <button id="btnN3" class="btn-accion" type="button" ${actual < 28 ? "disabled" : ""}>Siguiente: 5 Llaves →</button>
+      <button id="btnN3" class="btn-accion" type="button" disabled>Siguiente: 5 Llaves →</button>
       <div id="pierdeNum" class="pierde-box" style="display:none"></div>
     </div>
   `;
@@ -502,42 +541,111 @@ function renderNivel2Numeros() {
 
   const dibujar = () => {
     ctx.clearRect(0, 0, c.width, c.height);
-    if (actual > 1) {
-      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < actual; i++) ctx.lineTo(pts[i].x, pts[i].y);
-      ctx.strokeStyle = "#d91124"; ctx.lineWidth = 4; ctx.stroke();
+
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const t = (i / 120) * Math.PI * 2;
+      const x = 250 + 16 * Math.pow(Math.sin(t), 3) * 11.2;
+      const y = 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 10.8;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
-    pts.forEach((p, i) => {
-      ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
-      ctx.fillStyle = i < actual ? "#d91124" : i === actual ? "#ff9f1c" : "#f2849e";
-      ctx.fill();
-      ctx.fillStyle = "#111"; ctx.font = "bold 11px sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.n, p.x, p.y);
+    ctx.closePath();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(217, 17, 36, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    paresCompletos.forEach((idxPar) => {
+      const p1 = pts[idxPar];
+      const p2 = pts[idxPar + 1];
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = "#d91124";
+      ctx.lineWidth = 3;
+      ctx.stroke();
     });
-    document.getElementById("btnN3").disabled = actual < 28;
+
+    ordenVisual.forEach((i) => {
+      const p = pts[i];
+      const esParHecho = paresCompletos.has(i) || paresCompletos.has(i - 1);
+      const esActivo = (i === parActivo || i === parActivo + 1) && parActivo < TOTAL_PUNTOS;
+      const esPrimero = primerSeleccionado === i;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 10.5, 0, Math.PI * 2);
+      ctx.fillStyle = esPrimero ? "#22c55e" : esParHecho ? "#d91124" : esActivo ? "#ff9f1c" : "#f2849e";
+      ctx.fill();
+      ctx.lineWidth = esPrimero || esActivo ? 2.5 : 1;
+      ctx.strokeStyle = "#111";
+      ctx.stroke();
+
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 9.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(p.n, p.x, p.y);
+    });
+
+    const totalPares = paresCompletos.size;
+    const estadoEl = document.getElementById("estadoPar");
+    if (totalPares >= 25) {
+      estadoEl.textContent = "¡Completado! Pares: 25/25";
+      document.getElementById("btnN3").disabled = false;
+      limpiarTimers();
+    } else {
+      estadoEl.textContent = `Une el par: ${parActivo + 1} con ${parActivo + 2} · Pares: ${totalPares}/25`;
+    }
   };
 
   c.onclick = (e) => {
+    if (parActivo >= TOTAL_PUNTOS) return;
     const r = c.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * c.width, y = ((e.clientY - r.top) / r.height) * c.height;
-    if (pts[actual] && Math.hypot(x - pts[actual].x, y - pts[actual].y) <= 22) {
-      actual++; estado.puntosConectados = actual; dibujar();
-      if (actual >= 28) limpiarTimers();
+    const x = ((e.clientX - r.left) / r.width) * c.width;
+    const y = ((e.clientY - r.top) / r.height) * c.height;
+
+    const idxTocado = pts.findIndex((p) => Math.hypot(x - p.x, y - p.y) <= 16);
+    if (idxTocado === -1) return;
+
+    const a = parActivo;
+    const b = parActivo + 1;
+
+    if (primerSeleccionado === null) {
+      if (idxTocado === a || idxTocado === b) {
+        primerSeleccionado = idxTocado;
+        dibujar();
+      }
+    } else {
+      if (idxTocado !== primerSeleccionado && (idxTocado === a || idxTocado === b)) {
+        paresCompletos.add(a);
+        parActivo += 2;
+        primerSeleccionado = null;
+        dibujar();
+      } else {
+        primerSeleccionado = null;
+        dibujar();
+      }
     }
   };
 
   const iniciar = () => {
     limpiarTimers();
     segundos = 120;
-    document.getElementById("pierdeNum").style.display = "none";
     timerId = setInterval(() => {
-      if (actual >= 28) return limpiarTimers();
+      if (paresCompletos.size >= 25) return limpiarTimers();
       segundos--;
       timerEl.textContent = `⏱ ${String(Math.floor(segundos / 60)).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`;
       timerEl.classList.toggle("urgente", segundos <= 20);
       if (segundos <= 0) {
         limpiarTimers();
-        crearBloquePierde("pierdeNum", () => { actual = 0; estado.puntosConectados = 0; dibujar(); iniciar(); });
+        crearBloquePierde("pierdeNum", () => {
+          paresCompletos.clear();
+          parActivo = 0;
+          primerSeleccionado = null;
+          dibujar();
+          iniciar();
+        }, null, "numeros");
       }
     }, 1000);
   };
@@ -546,7 +654,7 @@ function renderNivel2Numeros() {
   dibujar(); iniciar();
 }
 
-// 5. NIVEL 3: 5 LLAVES CON LINTERNA (2 MIN + FOTO PIERDE)
+// 5. NIVEL 3: 5 LLAVES CON LINTERNA (2 MIN + PANTALLA PIERDE)
 function renderNivel3Llaves() {
   tituloEl.textContent = "Nivel 3: Buscar 5 Llaves";
   let segundos = 120;
@@ -588,7 +696,6 @@ function renderNivel3Llaves() {
   const iniciar = () => {
     limpiarTimers();
     segundos = 120;
-    document.getElementById("pierdeLlaves").style.display = "none";
     timerId = setInterval(() => {
       if (estado.llavesEncontradas.size >= 5) return limpiarTimers();
       segundos--;
@@ -596,7 +703,7 @@ function renderNivel3Llaves() {
       timerEl.classList.toggle("urgente", segundos <= 20);
       if (segundos <= 0) {
         limpiarTimers();
-        crearBloquePierde("pierdeLlaves", () => { estado.llavesEncontradas.clear(); renderNivel3Llaves(); });
+        crearBloquePierde("pierdeLlaves", () => { estado.llavesEncontradas.clear(); renderNivel3Llaves(); }, null, "llaves");
       }
     }, 1000);
   };
@@ -636,7 +743,7 @@ function renderNivel4Candados() {
         crearBloquePierde("pierdeCandado", () => {
           estado.candadosAbiertos = [false, false, false, false];
           renderNivel4Candados();
-        });
+        }, null, "candados");
       }
     };
   });
@@ -698,8 +805,13 @@ function renderNivel5Pintura() {
     }
 
     document.getElementById("hudBatalla").textContent = `Alexa: ${"❤️".repeat(Math.max(0, hpA))} | Chica: ${"💜".repeat(Math.max(0, hpC))}`;
-    if (hpA <= 0) { clearInterval(loop); crearBloquePierde("pierdeBatalla", () => irAPagina(5)); }
-    else if (hpC <= 0) { clearInterval(loop); irAPagina(7); }
+    if (hpA <= 0) {
+      clearInterval(loop);
+      crearBloquePierde("pierdeBatalla", () => irAPagina(5), null, "batalla");
+    } else if (hpC <= 0) {
+      clearInterval(loop);
+      irAPagina(7);
+    }
   }, 30);
 }
 
