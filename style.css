@@ -7,7 +7,7 @@
 body {
   min-height: 100vh;
   overflow-x: hidden;
-  background: radial-gradient(circle at 50% 46%, #2b0305 0%, #120102 58%, #050000 100%);
+  background: radial-gradient(circle at 50% 42%, #4a040e 0%, #1a0206 58%, #070102 100%);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #fff;
   display: flex;
@@ -27,19 +27,18 @@ body.modo-final {
 .bg-glow {
   position: fixed;
   inset: 0;
-  background:
-    radial-gradient(circle at 50% 48%, rgba(160, 0, 0, 0.18) 0%, rgba(70, 0, 0, 0.1) 52%, rgba(0, 0, 0, 0.8) 100%);
+  background: radial-gradient(circle at 50% 45%, rgba(255, 20, 55, 0.28), transparent 62%);
   animation: pulsoFondo 1.15s infinite ease-in-out;
   pointer-events: none;
-  z-index: 2;
+  z-index: 0;
 }
 
 @keyframes pulsoFondo {
-  0%, 100% { opacity: 0.72; transform: scale(1); }
-  14%      { opacity: 1;    transform: scale(1.025); }
-  28%      { opacity: 0.82; transform: scale(1.008); }
-  42%      { opacity: 0.96; transform: scale(1.02); }
-  70%      { opacity: 0.72; transform: scale(1); }
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  14%      { opacity: 0.95; transform: scale(1.06); }
+  28%      { opacity: 0.55; transform: scale(1.01); }
+  42%      { opacity: 0.85; transform: scale(1.04); }
+  70%      { opacity: 0.4; transform: scale(1); }
 }
 
 #heart3d {
@@ -52,6 +51,10 @@ body.modo-final {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.45s ease;
+}
+
+#heart3d:active {
+  cursor: grabbing;
 }
 
 body.modo-final #heart3d {
@@ -90,7 +93,6 @@ body.modo-final #heart3d {
   align-items: center;
 }
 
-.btn-musica,
 .btn-nav,
 .btn-accion {
   padding: 8px 15px;
@@ -103,7 +105,6 @@ body.modo-final #heart3d {
   backdrop-filter: blur(8px);
 }
 
-.btn-musica:hover,
 .btn-nav:hover,
 .btn-accion:hover {
   background: rgba(145, 12, 26, 0.95);
@@ -345,18 +346,18 @@ body.modo-final #heart3d {
 
 .puzzle-grid {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
-  max-width: 640px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  max-width: 620px;
   margin: 0 auto;
 }
 
 .pieza {
   aspect-ratio: 1;
   border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
-  background-size: 800% 400%;
+  background-size: 600% 300%;
 }
 
 .pieza.sel {
@@ -372,28 +373,75 @@ body.modo-final #heart3d {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding: 24px 16px 32px;
+  padding: 20px 16px 26px;
   pointer-events: none;
 }
 
-.escenario-final-overlay .controles-te-amo {
+.universos-fila {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 240px));
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.pareja-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: bottom center;
+  animation: vals 3.2s ease-in-out infinite;
+}
+
+.pareja-card:nth-child(2) { animation-delay: -1.2s; }
+
+@keyframes vals {
+  0%   { transform: translateY(0px) rotate(-2deg); }
+  25%  { transform: translateY(-10px) rotate(2deg); }
+  50%  { transform: translateY(0px) rotate(2deg); }
+  75%  { transform: translateY(-8px) rotate(-2deg); }
+  100% { transform: translateY(0px) rotate(-2deg); }
+}
+
+.pareja-card canvas,
+.pareja-card video {
+  width: 100%;
+  max-width: 220px;
+  max-height: 170px;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #000;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.8));
+}
+
+.etiqueta {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(16, 1, 3, 0.82);
+  border: 1px solid rgba(255, 90, 120, 0.55);
+}
+
+.controles-te-amo {
   pointer-events: auto;
   display: flex;
   gap: 10px;
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  background: rgba(18, 2, 5, 0.85);
+  background: rgba(18, 2, 5, 0.88);
   border: 1px solid rgba(255, 95, 125, 0.65);
   border-radius: 999px;
-  padding: 8px 14px;
+  padding: 8px 16px;
 }
 
 .foto-rescate-final {
   pointer-events: auto;
-  margin-top: 14px;
-  max-width: min(92vw, 560px);
-  max-height: 68vh;
+  margin-bottom: 12px;
+  max-width: min(92vw, 520px);
+  max-height: 52vh;
   border-radius: 20px;
   border: 2px solid rgba(255, 120, 145, 0.85);
   box-shadow: 0 0 40px rgba(255, 35, 70, 0.55);
