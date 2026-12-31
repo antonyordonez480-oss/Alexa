@@ -254,6 +254,36 @@ body.modo-final #heart3d {
   box-shadow: 0 0 28px rgba(255, 35, 70, 0.35);
 }
 
+/* Pantalla dedicada a pantalla completa al perder */
+.pantalla-pierde {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(8, 1, 3, 0.96);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.pantalla-pierde-card {
+  width: min(100%, 640px);
+  background: rgba(58, 4, 14, 0.96);
+  border: 2px solid rgba(255, 95, 125, 0.9);
+  border-radius: 22px;
+  padding: 22px;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(255, 35, 70, 0.45);
+}
+
+.pierde-aviso {
+  font-weight: 700;
+  color: #ffd454;
+  margin-bottom: 6px;
+}
+
 .triste-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
