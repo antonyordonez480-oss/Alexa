@@ -155,7 +155,7 @@ window.addEventListener("resize", () => {
 });
 
 // ==========================================
-// 2. CANCIÓN "TE AMO" + CHROMA VIDA REAL / ANIME
+// 2. CANCIÓN "TE AMO"
 // ==========================================
 let audioTeAmo = null;
 function detenerTeAmo() {
@@ -164,34 +164,6 @@ function detenerTeAmo() {
     audioTeAmo.currentTime = 0;
     audioTeAmo.onended = null;
   }
-}
-
-function crearParejaChroma(canvasId, imgSrc, offsetMs = 0) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.src = encodeURI(imgSrc);
-  img.onload = () => {
-    const halfW = Math.floor(img.width / 2), h = img.height;
-    canvas.width = halfW; canvas.height = h;
-    const off = document.createElement("canvas"); off.width = halfW; off.height = h;
-    const octx = off.getContext("2d", { willReadFrequently: true });
-    let lado = 0;
-    const draw = () => {
-      octx.clearRect(0, 0, halfW, h);
-      octx.drawImage(img, lado * halfW, 0, halfW, h, 0, 0, halfW, h);
-      const data = octx.getImageData(0, 0, halfW, h);
-      const d = data.data;
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 1] > 95 && d[i + 1] > d[i] * 1.18 && d[i + 1] > d[i + 2] * 1.18) d[i + 3] = 0;
-      }
-      ctx.putImageData(data, 0, 0);
-    };
-    draw();
-    setTimeout(() => setInterval(() => { lado = lado === 0 ? 1 : 0; draw(); }, 1600), offsetMs);
-  };
 }
 
 // ==========================================
@@ -264,6 +236,18 @@ function perderVidaGlobal() {
   actualizarVidasUI();
 }
 
+function reiniciarAventuraCompleta() {
+  estado.vidasGlobales = 3;
+  estado.sopaEncontradas.clear();
+  estado.celdaColores.clear();
+  estado.llavesEncontradas.clear();
+  estado.candadosRetos = generarRetosCandados();
+  estado.candadosAbiertos = [false, false, false, false];
+  estado.rompecabezasListo = false;
+  actualizarVidasUI();
+  irAPagina(0);
+}
+
 function limpiarTimers() {
   if (timerId) { clearInterval(timerId); timerId = null; }
 }
@@ -289,22 +273,22 @@ if (btnSaltar) btnSaltar.addEventListener("click", () => irAPagina(paginaActual 
 
 function renderFinalCorazonTeAmo() {
   document.body.classList.add("modo-final");
-  tituloEl.textContent = "TE AMO";
+  tituloEl.textContent = "Mi corazón así late por ti";
   contenedor.classList.add("oculto");
   escenarioFinal.classList.remove("oculto");
   escenarioFinal.className = "escenario escenario-final-overlay";
   escenarioFinal.innerHTML = `
     <div id="fotoRescateBox" style="display:none;text-align:center">
       <p style="font-weight:800;margin-bottom:6px;text-shadow:0 0 12px #000">¡Juntos de nuevo, mi amor!</p>
-      <img class="foto-rescate-final" src="${asset("Felices.jpeg")}" alt="Rescate juntos" />
+      <img class="foto-rescate-final" src="${asset("Felices.jpeg")}" alt="Felices juntos" />
     </div>
     <div class="universos-fila">
       <div class="pareja-card">
-        <video src="${asset("VideoJuntos.mp4")}" autoplay loop muted playsinline></video>
+        <video src="${asset("VideoReal.mp4")}" autoplay loop muted playsinline></video>
         <span class="etiqueta">Vida Real</span>
       </div>
       <div class="pareja-card">
-        <canvas id="c-anime"></canvas>
+        <video src="${asset("VideoAnime.mp4")}" autoplay loop muted playsinline></video>
         <span class="etiqueta">Anime</span>
       </div>
     </div>
@@ -313,8 +297,6 @@ function renderFinalCorazonTeAmo() {
       <span id="estadoTeAmo" style="font-size:0.9rem;color:#ffd454">Reproduciendo TE AMO...</span>
     </div>
   `;
-
-  crearParejaChroma("c-anime", "anime.png", 400);
 
   audioTeAmo = new Audio(asset("TE AMO.mp3"));
   const estadoEl = document.getElementById("estadoTeAmo");
@@ -378,17 +360,18 @@ function renderPagina() {
 }
 
 function crearBloquePierde(idContenedor, onNo, onSi) {
-  const subAviso = estado.vidasGlobales <= 0
-    ? "¡Te quedaste sin vidas! Se agotaron tus 3 vidas."
-    : "¡Uy! Perdiste 1 vida, inténtalo de nuevo.";
+  const sinVidas = estado.vidasGlobales <= 0;
+  const subAviso = sinVidas
+    ? "¡Te quedaste sin vidas! Al volver a jugar empezarás desde el inicio con 3/3 vidas."
+    : `¡Uy! Perdiste 1 vida (te quedan ${estado.vidasGlobales}/3).`;
 
   pantallaPierdeContenido.innerHTML = `
     <p class="pierde-aviso">${subAviso}</p>
     <img class="media-pagina" src="${asset("FOTO PIERDE.jpeg")}" alt="FOTO PIERDE" />
-    <h3>¿Estás segura que quieres que besen a Antony?</h3>
+    <h3>${sinVidas ? "¿Quieres volver a jugar desde el principio?" : "¿Estás segura que quieres que besen a Antony?"}</h3>
     <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap">
-      <button id="btnNo" class="btn-accion" type="button">NO (Repetir nivel)</button>
-      <button id="btnSi" class="btn-accion" type="button">SI</button>
+      <button id="btnNo" class="btn-accion" type="button">${sinVidas ? "Jugar desde el inicio" : "NO (Repetir nivel)"}</button>
+      ${sinVidas ? "" : `<button id="btnSi" class="btn-accion" type="button">SI</button>`}
     </div>
     <div id="finalTriste" class="triste-grid" style="display:none">
       <div>
@@ -404,15 +387,21 @@ function crearBloquePierde(idContenedor, onNo, onSi) {
 
   pantallaPierde.classList.remove("oculto");
   pantallaPierdeContenido.querySelector("#btnNo").onclick = () => {
-    if (estado.vidasGlobales <= 0) estado.vidasGlobales = 3;
-    actualizarVidasUI();
     ocultarPantallaPierde();
+    if (sinVidas) {
+      reiniciarAventuraCompleta();
+      return;
+    }
     if (onNo) onNo();
   };
-  pantallaPierdeContenido.querySelector("#btnSi").onclick = () => {
-    pantallaPierdeContenido.querySelector("#finalTriste").style.display = "grid";
-    if (onSi) onSi();
-  };
+
+  const btnSi = pantallaPierdeContenido.querySelector("#btnSi");
+  if (btnSi) {
+    btnSi.onclick = () => {
+      pantallaPierdeContenido.querySelector("#finalTriste").style.display = "grid";
+      if (onSi) onSi();
+    };
+  }
 
   const legacyBox = document.getElementById(idContenedor);
   if (legacyBox) legacyBox.style.display = "none";
@@ -1025,7 +1014,7 @@ function renderNivel5Pintura() {
 
     if (hpA <= 0) {
       clearInterval(loop); limpiarTimers(); perderVidaGlobal();
-      crearBloquePierde("pierdeBatalla", () => irAPagina(5));
+      crearBloquePierde("pierdeBatalla", () => renderNivel5Pintura());
     } else if (hpC <= 0 && !explotando) {
       explotando = true; limpiarTimers(); crearExplosion(cx, cy);
       setTimeout(() => { clearInterval(loop); irAPagina(7); }, 1450);
