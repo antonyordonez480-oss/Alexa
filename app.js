@@ -314,26 +314,41 @@ function renderEntradaLaberinto() {
   document.getElementById("btnN1").onclick = () => irAPagina(2);
 }
 
-// 3. NIVEL 1: SOPA DE LETRAS (15 palabras, cuadrícula original restaurada + AMOR, CARRO, PICNIC, BEBE)
+// 3. NIVEL 1: SOPA DE LETRAS (15 palabras, matriz original respetada + ajustes en marcas amarillas)
 function renderNivel1Sopa() {
   tituloEl.textContent = "Nivel 1: Sopa de Letras";
-  const filas = [
-    "CARIÑOPAASFCRIA",
-    "AMORVIDAFASRDDR",
-    "ÑOMNEEZTZERDGFA",
-    "TRBDWEEDEIEDCNA",
-    "VGGSDDSRZTZSZPA",
-    "PICNICESREFTNIA",
-    "NWROPUSZVAXLACA",
-    "AERDYRCXFMADENA",
-    "ÑQDFOEUFGOSFHIA",
-    "FHOJBDCFHZZHCAA",
-    "PAPRENHDAZILEFA",
-    "ADMASEATRGHXTAA",
-    "CARRODARSDYXRAA",
-    "ISLKJPUSAXFDTGA",
-    "BEBENAAAACSABEA"
-  ].map((r) => r.replace(/\s+/g, "").padEnd(15, "A").slice(0, 15));
+  const filasRaw = [
+    "CARIÑOPAASFCRI",
+    "AMIVIDAFASRDDRR",
+    "ÑOMNEEZTZERDGF",
+    "TRBDWEEDEIEDCN",
+    "VGGSDDSRZTZSZP",
+    "KAURNY ESREFTNI",
+    "NWROPUSZVAXLAC",
+    "AERDYRCXFMADEN",
+    "ÑQDFOEUFGOSFHI",
+    "FHOJBDCFHZZHC",
+    "PAPRENHDAZILEF",
+    "ADMASEATRGHXT",
+    "PACDORRARSDYXR",
+    "ISLKJPUSAXFDTG",
+    "ANENAAAACSABEB"
+  ].map((r) => r.replace(/\s+/g, "").padEnd(15, "A").slice(0, 15).split(""));
+
+  // Ajustes puntuales en las zonas marcadas (sin mover CARIÑO ni MI VIDA):
+  // - AMOR en fila 13 (col 1..4) o diagonal limpia cerca del cruce
+  // - PICNIC vertical en col 12 (filas 4..9): P, I, C, N, I, C
+  // - CARRO vertical en col 7 (filas 10..14): C, A, R, R, O
+  // - BEBE horizontal en fila 14 (cols 11..14): B, E, B, E
+  const setWord = (coords, word) => {
+    coords.forEach(([r, c], i) => { filasRaw[r][c] = word[i]; });
+  };
+  setWord([[13, 1], [13, 2], [13, 3], [13, 4]], "AMOR");
+  setWord([[4, 12], [5, 12], [6, 12], [7, 12], [8, 12], [9, 12]], "PICNIC");
+  setWord([[10, 7], [11, 7], [12, 7], [13, 7], [14, 7]], "CARRO");
+  setWord([[14, 11], [14, 12], [14, 13], [14, 14]], "BEBE");
+
+  const filas = filasRaw.map((arr) => arr.join(""));
 
   const palabras15 = [
     { label: "CARIÑO",   color: "#ff6b6b" }, { label: "AMOR",     color: "#4ade80" },
