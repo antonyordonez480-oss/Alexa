@@ -155,15 +155,79 @@ window.addEventListener("resize", () => {
 });
 
 // ==========================================
-// 2. CANCIÓN "TE AMO"
+// 2. CANCIÓN "TE AMO" + CHROMA VIDEO ANIME
 // ==========================================
 let audioTeAmo = null;
+let chromaRafId = null;
+
 function detenerTeAmo() {
   if (audioTeAmo) {
     audioTeAmo.pause();
     audioTeAmo.currentTime = 0;
     audioTeAmo.onended = null;
   }
+  if (chromaRafId) {
+    cancelAnimationFrame(chromaRafId);
+    chromaRafId = null;
+  }
+}
+
+function iniciarVideoAnimeSinVerde(canvasId, videoSrc) {
+  const outCanvas = document.getElementById(canvasId);
+  if (!outCanvas) return;
+  const outCtx = outCanvas.getContext("2d", { willReadFrequently: true });
+
+  const video = document.createElement("video");
+  video.src = encodeURI(videoSrc);
+  video.loop = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.crossOrigin = "anonymous";
+
+  const workCanvas = document.createElement("canvas");
+  const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
+
+  const procesarFrame = () => {
+    if (paginaActual !== 12) return;
+    if (video.readyState >= 2 && video.videoWidth > 0) {
+      const targetW = 320;
+      const targetH = Math.max(1, Math.round((video.videoHeight / video.videoWidth) * targetW));
+      if (workCanvas.width !== targetW || workCanvas.height !== targetH) {
+        workCanvas.width = targetW;
+        workCanvas.height = targetH;
+        outCanvas.width = targetW;
+        outCanvas.height = targetH;
+      }
+
+      workCtx.drawImage(video, 0, 0, targetW, targetH);
+      const frame = workCtx.getImageData(0, 0, targetW, targetH);
+      const d = frame.data;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i];
+        const g = d[i + 1];
+        const b = d[i + 2];
+        const maxRB = Math.max(r, b);
+        const verdeExceso = g - maxRB;
+
+        if (g > 75 && verdeExceso > 18) {
+          if (verdeExceso > 55) {
+            d[i + 3] = 0;
+          } else {
+            const alpha = Math.max(0, Math.min(255, Math.round(((55 - verdeExceso) / 37) * 255)));
+            d[i + 3] = alpha;
+            d[i + 1] = Math.min(g, maxRB);
+          }
+        }
+      }
+
+      outCtx.putImageData(frame, 0, 0);
+    }
+    chromaRafId = requestAnimationFrame(procesarFrame);
+  };
+
+  video.play().catch(() => {});
+  chromaRafId = requestAnimationFrame(procesarFrame);
 }
 
 // ==========================================
@@ -273,7 +337,7 @@ if (btnSaltar) btnSaltar.addEventListener("click", () => irAPagina(paginaActual 
 
 function renderFinalCorazonTeAmo() {
   document.body.classList.add("modo-final");
-  tituloEl.textContent = "Mi corazón así late por ti";
+  tituloEl.textContent = "Mi corazón así late por ti · Tú y yo en todos los universos";
   contenedor.classList.add("oculto");
   escenarioFinal.classList.remove("oculto");
   escenarioFinal.className = "escenario escenario-final-overlay";
@@ -285,11 +349,11 @@ function renderFinalCorazonTeAmo() {
     <div class="universos-fila">
       <div class="pareja-card">
         <video src="${asset("VideoReal.mp4")}" autoplay loop muted playsinline></video>
-        <span class="etiqueta">Vida Real</span>
+        <span class="etiqueta">Tú y yo en la vida real</span>
       </div>
       <div class="pareja-card">
-        <video src="${asset("VideoAnime.mp4")}" autoplay loop muted playsinline></video>
-        <span class="etiqueta">Anime</span>
+        <canvas id="canvasAnimeSinVerde" class="chroma-anime"></canvas>
+        <span class="etiqueta">Tú y yo en el anime</span>
       </div>
     </div>
     <div class="controles-te-amo">
@@ -297,6 +361,8 @@ function renderFinalCorazonTeAmo() {
       <span id="estadoTeAmo" style="font-size:0.9rem;color:#ffd454">Reproduciendo TE AMO...</span>
     </div>
   `;
+
+  iniciarVideoAnimeSinVerde("canvasAnimeSinVerde", "VideoAnime.mp4");
 
   audioTeAmo = new Audio(asset("TE AMO.mp3"));
   const estadoEl = document.getElementById("estadoTeAmo");
