@@ -524,11 +524,11 @@ function renderNivel1Sopa() {
   iniciarTimer();
 }
 
-// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (CORAZÓN GRANDE, 30 PUNTOS SOBRE LA LÍNEA, SIN ANARANJADO)
+// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-40: 20 pares exactos, sin que quede ninguno solo)
 function renderNivel2Numeros() {
-  tituloEl.textContent = "Nivel 2: Arrastra y Une Pares (1–30)";
-  const TOTAL_PUNTOS = 30;
-  const TOTAL_PARES = TOTAL_PUNTOS / 2;
+  tituloEl.textContent = "Nivel 2: Arrastra y Une Pares (1–40)";
+  const TOTAL_PUNTOS = 40;
+  const TOTAL_PARES = 20;
   const W = 820;
   const H = 580;
 
@@ -537,19 +537,13 @@ function renderNivel2Numeros() {
     y: H / 2 + 26 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 16.5
   });
 
-  // 30 puntos repartidos a lo largo de la silueta del corazón (evitando el pico inferior muy apretado)
-  const posiciones = [];
-  let i = 0;
-  while (posiciones.length < TOTAL_PUNTOS && i < 2000) {
-    const t = (i / 480) * Math.PI * 2;
-    const p = puntoCorazon(t);
-    const lejosDelFondo = Math.abs(t - Math.PI) > 0.08;
-    const separado = posiciones.every((prev) => Math.hypot(p.x - prev.x, p.y - prev.y) >= 44);
-    if (lejosDelFondo && separado) posiciones.push(p);
-    i++;
-  }
+  // 40 puntos repartidos por todo el contorno del corazón
+  const posiciones = Array.from({ length: TOTAL_PUNTOS }, (_, k) => {
+    const t = (k / TOTAL_PUNTOS) * Math.PI * 2;
+    return puntoCorazon(t);
+  });
 
-  // Barajar números 1..30 para que ella los busque
+  // Barajar números 1..40 para que ella los busque
   const numsDesordenados = Array.from({ length: TOTAL_PUNTOS }, (_, idx) => idx + 1);
   for (let k = numsDesordenados.length - 1; k > 0; k--) {
     const j = Math.floor(Math.random() * (k + 1));
@@ -562,7 +556,7 @@ function renderNivel2Numeros() {
     y: posiciones[idx].y
   }));
 
-  const paresCompletos = new Set(); // 1, 3, 5, ..., 29
+  const paresCompletos = new Set(); // 1, 3, 5, ..., 39
   let parActivo = 1;
   let arrastrandoPar = false;
   let inicioArrastre = null;
@@ -599,8 +593,8 @@ function renderNivel2Numeros() {
   const dibujarCorazonFondo = () => {
     ctx.save();
     ctx.beginPath();
-    for (let s = 0; s <= 220; s++) {
-      const t = (s / 220) * Math.PI * 2;
+    for (let s = 0; s <= 240; s++) {
+      const t = (s / 240) * Math.PI * 2;
       const p = puntoCorazon(t);
       if (s === 0) ctx.moveTo(p.x, p.y);
       else ctx.lineTo(p.x, p.y);
@@ -650,15 +644,15 @@ function renderNivel2Numeros() {
       const esInicio = inicioArrastre === p.n;
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
       ctx.fillStyle = esInicio ? "#22c55e" : hecho ? "#d91124" : "#f2849e";
       ctx.fill();
-      ctx.lineWidth = esInicio ? 3 : 1.6;
+      ctx.lineWidth = esInicio ? 3 : 1.5;
       ctx.strokeStyle = "#111";
       ctx.stroke();
 
       ctx.fillStyle = "#111";
-      ctx.font = "bold 12px sans-serif";
+      ctx.font = "bold 11.5px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(p.n, p.x, p.y);
