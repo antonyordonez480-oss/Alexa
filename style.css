@@ -365,6 +365,7 @@ body.modo-final #heart3d {
   z-index: 2;
 }
 
+/* Final: VidaReal y Anime + canción TE AMO + foto del rescate al terminar */
 .escenario-final-overlay {
   position: fixed;
   inset: 0;
@@ -403,7 +404,6 @@ body.modo-final #heart3d {
   100% { transform: translateY(0px) rotate(-2deg); }
 }
 
-.pareja-card canvas,
 .pareja-card video {
   width: 100%;
   max-width: 220px;
@@ -411,6 +411,7 @@ body.modo-final #heart3d {
   object-fit: cover;
   border-radius: 14px;
   background: #000;
+  border: 1px solid rgba(255, 110, 135, 0.5);
   filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.8));
 }
 
