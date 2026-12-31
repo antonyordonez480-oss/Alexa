@@ -144,7 +144,6 @@ const btnAnt = document.getElementById("btnAnterior");
 const btnSig = document.getElementById("btnSiguiente");
 const asset = (name) => encodeURI(name);
 
-// Botón rápido para saltar nivel durante pruebas
 const navFlotante = document.querySelector(".nav-flotante");
 let btnSaltar = document.getElementById("btnSaltarNivel");
 if (!btnSaltar && navFlotante) {
@@ -692,11 +691,12 @@ function renderNivel2Numeros() {
   dibujar(); iniciar();
 }
 
-// 5. NIVEL 3: 5 LLAVES OCULTAS CON LINTERNA (NO MARCADAS)
+// 5. NIVEL 3: 5 LLAVES VISIBLES SOLO DENTRO DE LA LINTERNA
 function renderNivel3Llaves() {
   tituloEl.textContent = "Nivel 3: Buscar 5 Llaves";
   let segundos = 120;
-  let luzX = 50, luzY = 50;
+  let luzX = 240, luzY = 190;
+  const RADIO_LUZ = 95;
 
   contenedor.innerHTML = `
     <div class="panel-pagina">
@@ -706,7 +706,8 @@ function renderNivel3Llaves() {
         <span id="avisoLlave" style="color:#ffd454;font-weight:700"></span>
       </div>
       <div id="zonaLampara" style="position:relative;height:380px;border-radius:16px;overflow:hidden;background:url('${asset("Laberinto.jpeg")}') center/cover;cursor:none;touch-action:none">
-        <div id="oscuridad" style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 82px at 50% 50%, transparent 0%, rgba(0,0,0,0.97) 100%)"></div>
+        <div id="capaLlaves" style="position:absolute;inset:0;z-index:2;pointer-events:none"></div>
+        <div id="oscuridad" style="position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle ${RADIO_LUZ}px at 240px 190px, transparent 0%, rgba(0,0,0,0.96) 100%)"></div>
       </div>
       <button id="btnN4" class="btn-accion" type="button" style="margin-top:12px" ${estado.llavesEncontradas.size < 5 ? "disabled" : ""}>Siguiente: 4 Candados →</button>
       <div id="pierdeLlaves" class="pierde-box" style="display:none"></div>
@@ -714,38 +715,65 @@ function renderNivel3Llaves() {
   `;
 
   const zona = document.getElementById("zonaLampara");
+  const capaLlaves = document.getElementById("capaLlaves");
   const osc = document.getElementById("oscuridad");
   const timerEl = document.getElementById("timerLlaves");
   const avisoEl = document.getElementById("avisoLlave");
 
-  // Zonas invisibles (sin botones ni iconos marcados)
-  LLAVES_FIJAS.forEach((l) => {
-    const spot = document.createElement("div");
-    spot.style.cssText = `position:absolute;left:${l.x}%;top:${l.y}%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;z-index:2;cursor:pointer;background:transparent`;
-    spot.onclick = (e) => {
+  const spots = LLAVES_FIJAS.map((l) => {
+    const el = document.createElement("div");
+    el.textContent = "🗝️";
+    el.style.cssText = `
+      position:absolute;left:${l.x}%;top:${l.y}%;
+      width:46px;height:46px;transform:translate(-50%,-50%);
+      display:grid;place-items:center;font-size:28px;
+      border-radius:50%;pointer-events:auto;cursor:pointer;
+      opacity:0;transition:opacity 0.12s ease, transform 0.2s ease;
+      text-shadow:0 0 12px rgba(255,212,84,0.95);
+    `;
+    el.onclick = (e) => {
       e.stopPropagation();
       if (estado.llavesEncontradas.has(l.id)) return;
       estado.llavesEncontradas.add(l.id);
       document.getElementById("llavesCount").textContent = `Llaves: ${estado.llavesEncontradas.size}/5`;
-      avisoEl.textContent = `¡Encontraste una llave! (${estado.llavesEncontradas.size}/5)`;
+      avisoEl.textContent = `¡Llave ${estado.llavesEncontradas.size}/5 recogida!`;
       setTimeout(() => { if (avisoEl) avisoEl.textContent = ""; }, 1600);
+      el.textContent = "✨";
+      el.style.opacity = "1";
+      el.style.transform = "translate(-50%,-50%) scale(1.35)";
+      setTimeout(() => { el.style.opacity = "0"; el.style.pointerEvents = "none"; }, 420);
       if (estado.llavesEncontradas.size >= 5) {
         document.getElementById("btnN4").disabled = false;
         limpiarTimers();
       }
     };
-    zona.appendChild(spot);
+    capaLlaves.appendChild(el);
+    return { data: l, el };
   });
+
+  const actualizarIluminacion = () => {
+    const r = zona.getBoundingClientRect();
+    osc.style.background = `radial-gradient(circle ${RADIO_LUZ}px at ${luzX}px ${luzY}px, transparent 0%, rgba(0,0,0,0.96) 100%)`;
+    spots.forEach(({ data, el }) => {
+      if (estado.llavesEncontradas.has(data.id)) return;
+      const kx = (data.x / 100) * r.width;
+      const ky = (data.y / 100) * r.height;
+      const dist = Math.hypot(luzX - kx, luzY - ky);
+      // Solo se ve la llave cuando alumbras cerca de ella
+      el.style.opacity = dist <= RADIO_LUZ + 12 ? String(Math.max(0.25, 1 - dist / (RADIO_LUZ + 20))) : "0";
+    });
+  };
 
   const moverLuz = (cx, cy) => {
     const r = zona.getBoundingClientRect();
     luzX = Math.max(0, Math.min(r.width, cx - r.left));
     luzY = Math.max(0, Math.min(r.height, cy - r.top));
-    osc.style.background = `radial-gradient(circle 82px at ${luzX}px ${luzY}px, transparent 0%, rgba(0,0,0,0.97) 100%)`;
+    actualizarIluminacion();
   };
 
   zona.onmousemove = (e) => moverLuz(e.clientX, e.clientY);
   zona.ontouchmove = (e) => { if (e.touches[0]) moverLuz(e.touches[0].clientX, e.touches[0].clientY); };
+  requestAnimationFrame(actualizarIluminacion);
 
   const iniciar = () => {
     limpiarTimers(); segundos = 120;
