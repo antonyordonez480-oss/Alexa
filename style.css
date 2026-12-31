@@ -71,7 +71,7 @@ body.modo-final #heart3d {
 }
 
 .header h1 {
-  font-size: clamp(1.5rem, 4.4vw, 2.55rem);
+  font-size: clamp(1.4rem, 4vw, 2.35rem);
   font-weight: 800;
   text-shadow: 0 0 18px rgba(180, 0, 0, 0.9), 0 4px 14px rgba(0, 0, 0, 0.95);
 }
@@ -365,7 +365,7 @@ body.modo-final #heart3d {
   z-index: 2;
 }
 
-/* Final: VidaReal y Anime + canción TE AMO + foto del rescate al terminar */
+/* Final: Tú y yo en la vida real / Tú y yo en el anime + chroma sin fondo verde */
 .escenario-final-overlay {
   position: fixed;
   inset: 0;
@@ -381,8 +381,8 @@ body.modo-final #heart3d {
 .universos-fila {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(2, minmax(150px, 240px));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(170px, 260px));
+  gap: 18px;
   margin-bottom: 12px;
 }
 
@@ -406,8 +406,8 @@ body.modo-final #heart3d {
 
 .pareja-card video {
   width: 100%;
-  max-width: 220px;
-  max-height: 170px;
+  max-width: 240px;
+  max-height: 180px;
   object-fit: cover;
   border-radius: 14px;
   background: #000;
@@ -415,9 +415,18 @@ body.modo-final #heart3d {
   filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.8));
 }
 
+.pareja-card canvas.chroma-anime {
+  width: 100%;
+  max-width: 250px;
+  max-height: 195px;
+  object-fit: contain;
+  background: transparent;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.9));
+}
+
 .etiqueta {
   margin-top: 4px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
   padding: 4px 12px;
   border-radius: 999px;
