@@ -144,6 +144,18 @@ const btnAnt = document.getElementById("btnAnterior");
 const btnSig = document.getElementById("btnSiguiente");
 const asset = (name) => encodeURI(name);
 
+// Botón rápido para saltar nivel durante pruebas
+const navFlotante = document.querySelector(".nav-flotante");
+let btnSaltar = document.getElementById("btnSaltarNivel");
+if (!btnSaltar && navFlotante) {
+  btnSaltar = document.createElement("button");
+  btnSaltar.id = "btnSaltarNivel";
+  btnSaltar.type = "button";
+  btnSaltar.className = "btn-nav";
+  btnSaltar.textContent = "⏭ Saltar nivel";
+  navFlotante.appendChild(btnSaltar);
+}
+
 const LLAVES_FIJAS = [
   { id: 1, x: 14, y: 20 },
   { id: 2, x: 84, y: 18 },
@@ -182,10 +194,14 @@ function irAPagina(idx) {
 
 btnAnt.addEventListener("click", () => irAPagina(paginaActual - 1));
 btnSig.addEventListener("click", () => irAPagina(paginaActual + 1));
+if (btnSaltar) {
+  btnSaltar.addEventListener("click", () => irAPagina(paginaActual + 1));
+}
 
 function renderPagina() {
   btnAnt.disabled = paginaActual === 0;
   btnSig.disabled = paginaActual === TOTAL_PAGINAS - 1;
+  if (btnSaltar) btnSaltar.disabled = paginaActual === TOTAL_PAGINAS - 1;
   subtituloEl.textContent = `Antony y Alexa · Página ${paginaActual + 1} de ${TOTAL_PAGINAS}`;
 
   if (paginaActual === 12) {
@@ -218,7 +234,6 @@ function renderPagina() {
   vistas[paginaActual]();
 }
 
-// Pantalla dedicada de derrota con fallo escalonado (1er fallo -> FOTO PIERDE.jpeg, 2do+ -> FOTO PIERDE2.jpeg)
 function crearBloquePierde(idContenedor, onNo, onSi, nivelKey = `p-${paginaActual}`) {
   estado.fallosPorNivel[nivelKey] = (estado.fallosPorNivel[nivelKey] || 0) + 1;
   const falloNum = estado.fallosPorNivel[nivelKey];
@@ -261,7 +276,7 @@ function crearBloquePierde(idContenedor, onNo, onSi, nivelKey = `p-${paginaActua
   if (legacyBox) legacyBox.style.display = "none";
 }
 
-// 1. CINEMÁTICA (al llegar a llevar dentro.jpeg espera 3 segundos y pasa a Laberinto)
+// 1. CINEMÁTICA
 function renderCinematica() {
   tituloEl.textContent = "Historia del Secuestro";
   const escenas = [
@@ -287,10 +302,7 @@ function renderCinematica() {
 
   document.getElementById("btnEscena").onclick = () => {
     idx++;
-    if (idx >= escenas.length) {
-      irAPagina(1);
-      return;
-    }
+    if (idx >= escenas.length) { irAPagina(1); return; }
     const esc = escenas[idx];
     document.getElementById("cineImg").src = asset(esc.img);
     document.getElementById("cineTexto").textContent = esc.texto;
@@ -314,7 +326,7 @@ function renderEntradaLaberinto() {
   document.getElementById("btnN1").onclick = () => irAPagina(2);
 }
 
-// 3. NIVEL 1: SOPA DE LETRAS (SIN TOCAR)
+// 3. NIVEL 1: SOPA DE LETRAS
 function renderNivel1Sopa() {
   tituloEl.textContent = "Nivel 1: Sopa de Letras";
   const filasRaw = [
@@ -524,7 +536,7 @@ function renderNivel1Sopa() {
   iniciarTimer();
 }
 
-// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-36: 18 pares exactos, sin saturar el valle ni la punta)
+// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-36)
 function renderNivel2Numeros() {
   tituloEl.textContent = "Nivel 2: Arrastra y Une Pares (1–36)";
   const TOTAL_PUNTOS = 36;
@@ -537,7 +549,6 @@ function renderNivel2Numeros() {
     y: H / 2 + 14 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 15.8
   });
 
-  // Distribuye 36 puntos evitando el amontonamiento en t=0 (valle) y t=PI (punta)
   const posiciones = [];
   const candidatos = 360;
   const curva = Array.from({ length: candidatos }, (_, i) => puntoCorazon((i / candidatos) * Math.PI * 2));
@@ -545,33 +556,21 @@ function renderNivel2Numeros() {
 
   for (let i = 0; i < curva.length && posiciones.length < TOTAL_PUNTOS; i++) {
     const p = curva[i];
-    const lejosDeOtros = posiciones.every((prev) => Math.hypot(p.x - prev.x, p.y - prev.y) >= distMin);
-    if (lejosDeOtros) posiciones.push(p);
+    if (posiciones.every((prev) => Math.hypot(p.x - prev.x, p.y - prev.y) >= distMin)) posiciones.push(p);
   }
   while (posiciones.length < TOTAL_PUNTOS) {
-    const t = (posiciones.length / TOTAL_PUNTOS) * Math.PI * 2;
-    posiciones.push(puntoCorazon(t));
+    posiciones.push(puntoCorazon((posiciones.length / TOTAL_PUNTOS) * Math.PI * 2));
   }
 
-  // Barajar números 1..36 para que ella los busque
   const numsDesordenados = Array.from({ length: TOTAL_PUNTOS }, (_, idx) => idx + 1);
   for (let k = numsDesordenados.length - 1; k > 0; k--) {
     const j = Math.floor(Math.random() * (k + 1));
     [numsDesordenados[k], numsDesordenados[j]] = [numsDesordenados[j], numsDesordenados[k]];
   }
 
-  const pts = numsDesordenados.map((n, idx) => ({
-    n,
-    x: posiciones[idx].x,
-    y: posiciones[idx].y
-  }));
-
-  const paresCompletos = new Set(); // 1, 3, 5, ..., 35
-  let parActivo = 1;
-  let arrastrandoPar = false;
-  let inicioArrastre = null;
-  let punteroActual = null;
-  let segundos = 120;
+  const pts = numsDesordenados.map((n, idx) => ({ n, x: posiciones[idx].x, y: posiciones[idx].y }));
+  const paresCompletos = new Set();
+  let parActivo = 1, arrastrandoPar = false, inicioArrastre = null, punteroActual = null, segundos = 120;
 
   contenedor.innerHTML = `
     <div class="panel-pagina">
@@ -585,29 +584,20 @@ function renderNivel2Numeros() {
     </div>
   `;
 
-  const c = document.getElementById("canvasPuntos");
-  const ctx = c.getContext("2d");
-  const timerEl = document.getElementById("timerNum");
-  const estadoEl = document.getElementById("estadoPar");
-
+  const c = document.getElementById("canvasPuntos"), ctx = c.getContext("2d");
+  const timerEl = document.getElementById("timerNum"), estadoEl = document.getElementById("estadoPar");
   const getPos = (e) => {
     const r = c.getBoundingClientRect();
-    return {
-      x: ((e.clientX - r.left) / r.width) * c.width,
-      y: ((e.clientY - r.top) / r.height) * c.height
-    };
+    return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
   };
-
   const buscarPunto = (x, y, radio = 28) => pts.find((p) => Math.hypot(x - p.x, y - p.y) <= radio) || null;
 
   const dibujarCorazonFondo = () => {
     ctx.save();
     ctx.beginPath();
     for (let s = 0; s <= 240; s++) {
-      const t = (s / 240) * Math.PI * 2;
-      const p = puntoCorazon(t);
-      if (s === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
+      const p = puntoCorazon((s / 240) * Math.PI * 2);
+      if (s === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
     }
     ctx.closePath();
     ctx.fillStyle = "rgba(242, 132, 158, 0.14)";
@@ -623,28 +613,17 @@ function renderNivel2Numeros() {
     dibujarCorazonFondo();
 
     paresCompletos.forEach((base) => {
-      const p1 = pts.find((p) => p.n === base);
-      const p2 = pts.find((p) => p.n === base + 1);
+      const p1 = pts.find((p) => p.n === base), p2 = pts.find((p) => p.n === base + 1);
       if (!p1 || !p2) return;
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.strokeStyle = "#d91124";
-      ctx.lineWidth = 4;
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = "#d91124"; ctx.lineWidth = 4; ctx.stroke();
     });
 
     if (arrastrandoPar && inicioArrastre && punteroActual) {
       const pIni = pts.find((p) => p.n === inicioArrastre);
       if (pIni) {
-        ctx.beginPath();
-        ctx.moveTo(pIni.x, pIni.y);
-        ctx.lineTo(punteroActual.x, punteroActual.y);
-        ctx.strokeStyle = "#22c55e";
-        ctx.lineWidth = 4;
-        ctx.setLineDash([7, 5]);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(pIni.x, pIni.y); ctx.lineTo(punteroActual.x, punteroActual.y);
+        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 4; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
       }
     }
 
@@ -652,85 +631,48 @@ function renderNivel2Numeros() {
       const basePar = p.n % 2 === 1 ? p.n : p.n - 1;
       const hecho = paresCompletos.has(basePar);
       const esInicio = inicioArrastre === p.n;
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
       ctx.fillStyle = esInicio ? "#22c55e" : hecho ? "#d91124" : "#f2849e";
-      ctx.fill();
-      ctx.lineWidth = esInicio ? 3 : 1.5;
-      ctx.strokeStyle = "#111";
-      ctx.stroke();
-
-      ctx.fillStyle = "#111";
-      ctx.font = "bold 11.5px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(p.n, p.x, p.y);
+      ctx.fill(); ctx.lineWidth = esInicio ? 3 : 1.5; ctx.strokeStyle = "#111"; ctx.stroke();
+      ctx.fillStyle = "#111"; ctx.font = "bold 11.5px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.n, p.x, p.y);
     });
 
-    const totalHechos = paresCompletos.size;
-    if (totalHechos >= TOTAL_PARES) {
+    if (paresCompletos.size >= TOTAL_PARES) {
       estadoEl.textContent = `¡Completado! Pares: ${TOTAL_PARES}/${TOTAL_PARES}`;
       document.getElementById("btnN3").disabled = false;
       limpiarTimers();
     } else {
-      estadoEl.textContent = `Arrastra del ${parActivo} al ${parActivo + 1} · Pares: ${totalHechos}/${TOTAL_PARES}`;
+      estadoEl.textContent = `Arrastra del ${parActivo} al ${parActivo + 1} · Pares: ${paresCompletos.size}/${TOTAL_PARES}`;
     }
-  };
-
-  const completarSiCoincide = (x, y) => {
-    if (!arrastrandoPar || inicioArrastre === null) return;
-    const pFin = buscarPunto(x, y, 30);
-    const objetivo = inicioArrastre === parActivo ? parActivo + 1 : parActivo;
-    if (pFin && pFin.n === objetivo) {
-      paresCompletos.add(parActivo);
-      parActivo += 2;
-    }
-    arrastrandoPar = false;
-    inicioArrastre = null;
-    punteroActual = null;
-    dibujar();
   };
 
   c.addEventListener("pointerdown", (e) => {
     if (parActivo > TOTAL_PUNTOS - 1) return;
-    e.preventDefault();
-    c.setPointerCapture(e.pointerId);
-    const pos = getPos(e);
-    const tocado = buscarPunto(pos.x, pos.y, 30);
+    e.preventDefault(); c.setPointerCapture(e.pointerId);
+    const pos = getPos(e), tocado = buscarPunto(pos.x, pos.y, 30);
     if (tocado && (tocado.n === parActivo || tocado.n === parActivo + 1)) {
-      arrastrandoPar = true;
-      inicioArrastre = tocado.n;
-      punteroActual = pos;
-      dibujar();
+      arrastrandoPar = true; inicioArrastre = tocado.n; punteroActual = pos; dibujar();
     }
   });
-
   c.addEventListener("pointermove", (e) => {
     if (!arrastrandoPar) return;
-    e.preventDefault();
-    punteroActual = getPos(e);
-    dibujar();
+    e.preventDefault(); punteroActual = getPos(e); dibujar();
   });
-
-  const terminarArrastre = (e) => {
+  c.addEventListener("pointerup", (e) => {
     if (!arrastrandoPar) return;
     e.preventDefault();
-    const pos = getPos(e);
-    completarSiCoincide(pos.x, pos.y);
-  };
-
-  c.addEventListener("pointerup", terminarArrastre);
+    const pos = getPos(e), pFin = buscarPunto(pos.x, pos.y, 30);
+    const objetivo = inicioArrastre === parActivo ? parActivo + 1 : parActivo;
+    if (pFin && pFin.n === objetivo) { paresCompletos.add(parActivo); parActivo += 2; }
+    arrastrandoPar = false; inicioArrastre = null; punteroActual = null; dibujar();
+  });
   c.addEventListener("pointercancel", () => {
-    arrastrandoPar = false;
-    inicioArrastre = null;
-    punteroActual = null;
-    dibujar();
+    arrastrandoPar = false; inicioArrastre = null; punteroActual = null; dibujar();
   });
 
   const iniciar = () => {
-    limpiarTimers();
-    segundos = 120;
+    limpiarTimers(); segundos = 120;
     timerId = setInterval(() => {
       if (paresCompletos.size >= TOTAL_PARES) return limpiarTimers();
       segundos--;
@@ -739,65 +681,74 @@ function renderNivel2Numeros() {
       if (segundos <= 0) {
         limpiarTimers();
         crearBloquePierde("pierdeNum", () => {
-          paresCompletos.clear();
-          parActivo = 1;
-          arrastrandoPar = false;
-          inicioArrastre = null;
-          punteroActual = null;
-          dibujar();
-          iniciar();
+          paresCompletos.clear(); parActivo = 1; arrastrandoPar = false; inicioArrastre = null; punteroActual = null;
+          dibujar(); iniciar();
         }, null, "numeros");
       }
     }, 1000);
   };
 
   document.getElementById("btnN3").onclick = () => irAPagina(4);
-  dibujar();
-  iniciar();
+  dibujar(); iniciar();
 }
 
-// 5. NIVEL 3: 5 LLAVES CON LINTERNA (2 MIN + PANTALLA PIERDE)
+// 5. NIVEL 3: 5 LLAVES OCULTAS CON LINTERNA (NO MARCADAS)
 function renderNivel3Llaves() {
   tituloEl.textContent = "Nivel 3: Buscar 5 Llaves";
   let segundos = 120;
+  let luzX = 50, luzY = 50;
+
   contenedor.innerHTML = `
     <div class="panel-pagina">
       <div class="hud-fila">
         <span id="timerLlaves" class="timer-badge">⏱ 02:00</span>
         <strong id="llavesCount">Llaves: ${estado.llavesEncontradas.size}/5</strong>
+        <span id="avisoLlave" style="color:#ffd454;font-weight:700"></span>
       </div>
-      <div id="zonaLampara" style="position:relative;height:360px;border-radius:16px;overflow:hidden;background:url('${asset("Laberinto.jpeg")}') center/cover;cursor:none">
-        <div id="oscuridad" style="position:absolute;inset:0;background:radial-gradient(circle 78px at 50% 50%, transparent 0%, rgba(0,0,0,0.96) 100%)"></div>
+      <div id="zonaLampara" style="position:relative;height:380px;border-radius:16px;overflow:hidden;background:url('${asset("Laberinto.jpeg")}') center/cover;cursor:none;touch-action:none">
+        <div id="oscuridad" style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle 82px at 50% 50%, transparent 0%, rgba(0,0,0,0.97) 100%)"></div>
       </div>
       <button id="btnN4" class="btn-accion" type="button" style="margin-top:12px" ${estado.llavesEncontradas.size < 5 ? "disabled" : ""}>Siguiente: 4 Candados →</button>
       <div id="pierdeLlaves" class="pierde-box" style="display:none"></div>
     </div>
   `;
-  const zona = document.getElementById("zonaLampara"), osc = document.getElementById("oscuridad"), timerEl = document.getElementById("timerLlaves");
 
+  const zona = document.getElementById("zonaLampara");
+  const osc = document.getElementById("oscuridad");
+  const timerEl = document.getElementById("timerLlaves");
+  const avisoEl = document.getElementById("avisoLlave");
+
+  // Zonas invisibles (sin botones ni iconos marcados)
   LLAVES_FIJAS.forEach((l) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "btn-accion";
-    b.textContent = estado.llavesEncontradas.has(l.id) ? "✅" : "🗝️";
-    b.style.cssText = `position:absolute;left:${l.x}%;top:${l.y}%;transform:translate(-50%,-50%);z-index:2`;
-    b.onclick = () => {
-      estado.llavesEncontradas.add(l.id); b.textContent = "✅";
+    const spot = document.createElement("div");
+    spot.style.cssText = `position:absolute;left:${l.x}%;top:${l.y}%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;z-index:2;cursor:pointer;background:transparent`;
+    spot.onclick = (e) => {
+      e.stopPropagation();
+      if (estado.llavesEncontradas.has(l.id)) return;
+      estado.llavesEncontradas.add(l.id);
       document.getElementById("llavesCount").textContent = `Llaves: ${estado.llavesEncontradas.size}/5`;
-      if (estado.llavesEncontradas.size >= 5) { document.getElementById("btnN4").disabled = false; limpiarTimers(); }
+      avisoEl.textContent = `¡Encontraste una llave! (${estado.llavesEncontradas.size}/5)`;
+      setTimeout(() => { if (avisoEl) avisoEl.textContent = ""; }, 1600);
+      if (estado.llavesEncontradas.size >= 5) {
+        document.getElementById("btnN4").disabled = false;
+        limpiarTimers();
+      }
     };
-    zona.appendChild(b);
+    zona.appendChild(spot);
   });
 
-  const luz = (cx, cy) => {
+  const moverLuz = (cx, cy) => {
     const r = zona.getBoundingClientRect();
-    osc.style.background = `radial-gradient(circle 78px at ${cx - r.left}px ${cy - r.top}px, transparent 0%, rgba(0,0,0,0.96) 100%)`;
+    luzX = Math.max(0, Math.min(r.width, cx - r.left));
+    luzY = Math.max(0, Math.min(r.height, cy - r.top));
+    osc.style.background = `radial-gradient(circle 82px at ${luzX}px ${luzY}px, transparent 0%, rgba(0,0,0,0.97) 100%)`;
   };
-  zona.onmousemove = (e) => luz(e.clientX, e.clientY);
-  zona.ontouchmove = (e) => { if (e.touches[0]) luz(e.touches[0].clientX, e.touches[0].clientY); };
+
+  zona.onmousemove = (e) => moverLuz(e.clientX, e.clientY);
+  zona.ontouchmove = (e) => { if (e.touches[0]) moverLuz(e.touches[0].clientX, e.touches[0].clientY); };
 
   const iniciar = () => {
-    limpiarTimers();
-    segundos = 120;
+    limpiarTimers(); segundos = 120;
     timerId = setInterval(() => {
       if (estado.llavesEncontradas.size >= 5) return limpiarTimers();
       segundos--;
