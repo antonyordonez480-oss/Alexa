@@ -524,39 +524,62 @@ function renderNivel1Sopa() {
   iniciarTimer();
 }
 
-// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-30, DESORDENADOS, ARRASTRE MOUSE Y DEDO)
+// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-30, CORAZÓN GRANDE, DESORDENADOS Y SIN ENCIMARSE)
 function renderNivel2Numeros() {
   tituloEl.textContent = "Nivel 2: Arrastra y Une Pares (1–30)";
   const TOTAL_PUNTOS = 30;
   const TOTAL_PARES = TOTAL_PUNTOS / 2;
+  const W = 680;
+  const H = 500;
 
-  // Coordenadas limpias del corazón (sin encimarse)
-  const coordsCorazon = Array.from({ length: TOTAL_PUNTOS }, (_, i) => {
-    const t = (i / TOTAL_PUNTOS) * Math.PI * 2;
-    return {
-      x: 260 + 16 * Math.pow(Math.sin(t), 3) * 11.4,
-      y: 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 10.6
-    };
-  });
-
-  // Desordenar qué número (1..30) va en cada posición del corazón (para que no vayan en orden)
+  // Barajado real (Fisher-Yates) de los números 1..30
   const numsDesordenados = Array.from({ length: TOTAL_PUNTOS }, (_, i) => i + 1);
   for (let i = numsDesordenados.length - 1; i > 0; i--) {
-    const j = (i * 13 + 7) % (i + 1);
+    const j = Math.floor(Math.random() * (i + 1));
     [numsDesordenados[i], numsDesordenados[j]] = [numsDesordenados[j], numsDesordenados[i]];
+  }
+
+  // Generar 30 posiciones separadas (sin encimarse) dentro de todo el canvas grande
+  const posiciones = [];
+  const margen = 42;
+  const distMin = 66;
+  let intentos = 0;
+
+  while (posiciones.length < TOTAL_PUNTOS && intentos < 8000) {
+    intentos++;
+    const x = margen + Math.random() * (W - margen * 2);
+    const y = margen + Math.random() * (H - margen * 2);
+    const choca = posiciones.some((p) => Math.hypot(x - p.x, y - p.y) < distMin);
+    if (!choca) posiciones.push({ x, y });
+  }
+
+  // Respaldo en cuadrícula dispersa por si acaso algún navegador tarda
+  if (posiciones.length < TOTAL_PUNTOS) {
+    posiciones.length = 0;
+    const cols = 6, rows = 5;
+    const stepX = (W - margen * 2) / (cols - 1);
+    const stepY = (H - margen * 2) / (rows - 1);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        posiciones.push({
+          x: margen + c * stepX + (Math.random() * 14 - 7),
+          y: margen + r * stepY + (Math.random() * 14 - 7)
+        });
+      }
+    }
   }
 
   const pts = numsDesordenados.map((n, idx) => ({
     n,
-    x: coordsCorazon[idx].x,
-    y: coordsCorazon[idx].y
+    x: posiciones[idx].x,
+    y: posiciones[idx].y
   }));
 
   const paresCompletos = new Set(); // guarda 1, 3, 5, ..., 29
   let parActivo = 1; // empieza en par 1-2
   let arrastrandoPar = false;
-  let inicioArrastre = null; // n inicial (ej. 1 o 2)
-  let punteroActual = null; // { x, y }
+  let inicioArrastre = null;
+  let punteroActual = null;
   let segundos = 120;
 
   contenedor.innerHTML = `
@@ -565,7 +588,7 @@ function renderNivel2Numeros() {
         <span id="timerNum" class="timer-badge">⏱ 02:00</span>
         <strong id="estadoPar">Arrastra del ${parActivo} al ${parActivo + 1} · Pares: 0/${TOTAL_PARES}</strong>
       </div>
-      <canvas id="canvasPuntos" width="520" height="440" class="media-pagina" style="background:#fff;cursor:grab;touch-action:none"></canvas>
+      <canvas id="canvasPuntos" width="${W}" height="${H}" class="media-pagina" style="background:#fff;cursor:grab;touch-action:none;max-width:680px;max-height:500px"></canvas>
       <button id="btnN3" class="btn-accion" type="button" disabled>Siguiente: 5 Llaves →</button>
       <div id="pierdeNum" class="pierde-box" style="display:none"></div>
     </div>
@@ -584,10 +607,32 @@ function renderNivel2Numeros() {
     };
   };
 
-  const buscarPunto = (x, y, radio = 22) => pts.find((p) => Math.hypot(x - p.x, y - p.y) <= radio) || null;
+  const buscarPunto = (x, y, radio = 26) => pts.find((p) => Math.hypot(x - p.x, y - p.y) <= radio) || null;
+
+  const dibujarCorazonFondo = () => {
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const t = (i / 140) * Math.PI * 2;
+      const x = W / 2 + 16 * Math.pow(Math.sin(t), 3) * 18.5;
+      const y = H / 2 + 18 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 13.8;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "rgba(242, 132, 158, 0.14)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(217, 17, 36, 0.25)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  };
 
   const dibujar = () => {
     ctx.clearRect(0, 0, c.width, c.height);
+
+    // Corazón grande decorativo de fondo
+    dibujarCorazonFondo();
 
     // Pares ya unidos
     paresCompletos.forEach((base) => {
@@ -625,15 +670,15 @@ function renderNivel2Numeros() {
       const esInicio = inicioArrastre === p.n;
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
       ctx.fillStyle = esInicio ? "#22c55e" : hecho ? "#d91124" : activo ? "#ff9f1c" : "#f2849e";
       ctx.fill();
-      ctx.lineWidth = esInicio || activo ? 3 : 1.4;
+      ctx.lineWidth = esInicio || activo ? 3 : 1.5;
       ctx.strokeStyle = "#111";
       ctx.stroke();
 
       ctx.fillStyle = "#111";
-      ctx.font = "bold 11px sans-serif";
+      ctx.font = "bold 12px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(p.n, p.x, p.y);
@@ -651,7 +696,7 @@ function renderNivel2Numeros() {
 
   const completarSiCoincide = (x, y) => {
     if (!arrastrandoPar || inicioArrastre === null) return;
-    const pFin = buscarPunto(x, y, 24);
+    const pFin = buscarPunto(x, y, 28);
     const objetivo = inicioArrastre === parActivo ? parActivo + 1 : parActivo;
     if (pFin && pFin.n === objetivo) {
       paresCompletos.add(parActivo);
@@ -668,7 +713,7 @@ function renderNivel2Numeros() {
     e.preventDefault();
     c.setPointerCapture(e.pointerId);
     const pos = getPos(e);
-    const tocado = buscarPunto(pos.x, pos.y, 24);
+    const tocado = buscarPunto(pos.x, pos.y, 28);
     if (tocado && (tocado.n === parActivo || tocado.n === parActivo + 1)) {
       arrastrandoPar = true;
       inicioArrastre = tocado.n;
