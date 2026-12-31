@@ -243,8 +243,6 @@ const pantallaPierde = document.getElementById("pantalla-pierde");
 const pantallaPierdeContenido = document.getElementById("pantalla-pierde-contenido");
 const tituloEl = document.getElementById("tituloPrincipal");
 const subtituloEl = document.getElementById("subtituloPrincipal");
-const btnAnt = document.getElementById("btnAnterior");
-const btnSig = document.getElementById("btnSiguiente");
 const asset = (name) => encodeURI(name);
 
 const navFlotante = document.querySelector(".nav-flotante");
@@ -321,9 +319,6 @@ function irAPagina(idx) {
   renderPagina();
 }
 
-btnAnt.addEventListener("click", () => irAPagina(paginaActual - 1));
-btnSig.addEventListener("click", () => irAPagina(paginaActual + 1));
-
 function renderFinalCorazonTeAmo() {
   document.body.classList.add("modo-final");
   tituloEl.textContent = "Mi corazón así late por ti · Tú y yo en todos los universos";
@@ -381,8 +376,6 @@ function renderFinalCorazonTeAmo() {
 
 function renderPagina() {
   actualizarVidasUI();
-  btnAnt.disabled = paginaActual === 0;
-  btnSig.disabled = paginaActual === TOTAL_PAGINAS - 1;
   subtituloEl.textContent = `Antony y Alexa · Página ${paginaActual + 1} de ${TOTAL_PAGINAS}`;
 
   if (paginaActual === 12) {
