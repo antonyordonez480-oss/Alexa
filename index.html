@@ -3,56 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rescate de Antony — Antony y Alexa</title>
+  <title>Antony y Alexa · Historia y Rescate</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
-<body class="modo-historia">
+<body>
   <div class="bg-glow"></div>
-
-  <!-- Escenario 3D del corazón anatómico (página final) -->
   <canvas id="heart3d"></canvas>
 
   <header class="header">
-    <h1 id="tituloPrincipal">Historia del Rescate</h1>
+    <h1 id="tituloPrincipal">Historia del Secuestro</h1>
     <p id="subtituloPrincipal">Antony y Alexa · Página 1 de 13</p>
   </header>
 
-  <div class="nav-flotante">
-    <button id="btnAnterior" class="btn-nav" type="button">← Anterior</button>
+  <nav class="nav-flotante">
+    <button id="btnAnterior" class="btn-nav" type="button" disabled>← Anterior</button>
     <button id="btnSiguiente" class="btn-nav" type="button">Siguiente →</button>
     <button id="btnMusica" class="btn-musica" type="button">▶ Música</button>
-  </div>
-  <audio id="audioVals" src="vals.mp3" loop preload="metadata"></audio>
+    <audio id="audioVals" src="vals.mp3" loop preload="metadata"></audio>
+  </nav>
 
-  <!-- Pantalla dedicada de derrota (escalonada: 1er fallo y 2do+ fallo) -->
-  <div id="pantalla-pierde" class="pantalla-pierde oculto" role="dialog" aria-modal="true">
+  <main id="pagina-contenedor" class="pagina-contenedor"></main>
+
+  <section id="escenario-final" class="escenario oculto"></section>
+
+  <div id="pantalla-pierde" class="pantalla-pierde oculto">
     <div id="pantalla-pierde-contenido" class="pantalla-pierde-card"></div>
   </div>
 
-  <!-- Páginas 1 a 12 -->
-  <main id="pagina-contenedor" class="pagina-contenedor"></main>
-
-  <!-- Página 13: Escenario final del corazón anatómico + videos -->
-  <main id="escenario-final" class="escenario escenario-final oculto">
-    <div class="pareja-card">
-      <video id="v-real-final" src="VideoReal.mp4" autoplay loop muted playsinline controls></video>
-      <span class="etiqueta">Nosotros</span>
-    </div>
-    <div class="pareja-card">
-      <video id="v-anime-final" src="VideoAnime.mp4" autoplay loop muted playsinline controls></video>
-      <span class="etiqueta">Anime</span>
-    </div>
-    <div class="pareja-card">
-      <canvas id="c-roblox"></canvas>
-      <span class="etiqueta">Roblox</span>
-    </div>
-    <div class="pareja-card">
-      <canvas id="c-freefire"></canvas>
-      <span class="etiqueta">Free Fire</span>
-    </div>
-  </main>
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
