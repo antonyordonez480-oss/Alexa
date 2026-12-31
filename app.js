@@ -218,11 +218,11 @@ function renderPagina() {
   vistas[paginaActual]();
 }
 
-// Pantalla dedicada de derrota con fallo escalonado (1er fallo vs 2do+ fallo)
+// Pantalla dedicada de derrota con fallo escalonado (1er fallo -> FOTO PIERDE.jpeg, 2do+ -> FOTO PIERDE2.jpeg)
 function crearBloquePierde(idContenedor, onNo, onSi, nivelKey = `p-${paginaActual}`) {
   estado.fallosPorNivel[nivelKey] = (estado.fallosPorNivel[nivelKey] || 0) + 1;
   const falloNum = estado.fallosPorNivel[nivelKey];
-  const imgPierde = falloNum >= 2 ? "FOTO PIERDE 2.jpeg" : "FOTO PIERDE.jpeg";
+  const imgPierde = falloNum >= 2 ? "FOTO PIERDE2.jpeg" : "FOTO PIERDE.jpeg";
   const subAviso = falloNum >= 2
     ? "¡Segunda vez! Ya subió la presión..."
     : "Primer fallo... todavía tienes revancha.";
@@ -261,7 +261,7 @@ function crearBloquePierde(idContenedor, onNo, onSi, nivelKey = `p-${paginaActua
   if (legacyBox) legacyBox.style.display = "none";
 }
 
-// 1. CINEMÁTICA
+// 1. CINEMÁTICA (al llegar a llevar dentro.jpeg espera 3 segundos y pasa a Laberinto)
 function renderCinematica() {
   tituloEl.textContent = "Historia del Secuestro";
   const escenas = [
@@ -271,7 +271,7 @@ function renderCinematica() {
     { img: "Al Rescate.jpeg", texto: "Persigues la camioneta para rescatarme..." },
     { img: "Escondida.jpeg", texto: "Sigues la camioneta y llegas a la casa..." },
     { img: "Celosa.jpeg", texto: "La chica intenta besarme y sales tú celosa..." },
-    { img: "llevar dentro.jpeg", texto: "La chica se burla y me mete dentro de la casa... ¡entramos al laberinto!", entrarLaberinto: true }
+    { img: "llevar dentro.jpeg", texto: "La chica se burla y me mete dentro de la casa...", entrarLaberinto: true }
   ];
   let idx = 0;
 
@@ -295,7 +295,8 @@ function renderCinematica() {
     document.getElementById("cineImg").src = asset(esc.img);
     document.getElementById("cineTexto").textContent = esc.texto;
     if (esc.entrarLaberinto) {
-      setTimeout(() => irAPagina(1), 1300);
+      document.getElementById("btnEscena").disabled = true;
+      setTimeout(() => irAPagina(1), 3000);
     }
   };
 }
@@ -313,14 +314,25 @@ function renderEntradaLaberinto() {
   document.getElementById("btnN1").onclick = () => irAPagina(2);
 }
 
-// 3. NIVEL 1: SOPA DE LETRAS
+// 3. NIVEL 1: SOPA DE LETRAS (15x15 con CARRO, AMOR, BEBE, PICNIC, HERMOSA garantizadas)
 function renderNivel1Sopa() {
   tituloEl.textContent = "Nivel 1: Sopa de Letras";
   const filas = [
-    "CARIÑOPAASFCRI", "AMIVIDAFASRDDRR", "ÑOMNEEZTZERDGF", "TRBDWEEDEIEDCN",
-    "VGGSDDSRZTZSZP", "KAURNY ESREFTNI", "NWROPUSZVAXLAC", "AERDYRCXFMADEN",
-    "ÑQDFOEUFGOSFHI", "FHOJBDCFHZZHC",  "PAPRENHDAZILEF", "ADMASEATRGHXT",
-    "PACDORRARSDYXR", "ISLKJPUSAXFDTG", "ANENAAAACSABEB"
+    "CARIÑOPAASFCRIA", // 0: CARIÑO (0..5)
+    "AMORVIDAFASRDDR", // 1: AMOR (0..3)
+    "HERMOSAZZERDGFA", // 2: HERMOSA (0..6)
+    "TRBDWEEDEIEDCNA", // 3
+    "VGGSDDSRZTZSZPA", // 4
+    "PICNICESREFTNIA", // 5: PICNIC (0..5)
+    "NWROPUSZVAXLACA", // 6
+    "AERDYRCXFMADENA", // 7
+    "ÑQDFOEUFGOSFHIA", // 8
+    "FHOJBDCFHZZHCAA", // 9
+    "PAPRENHDAZILEFA", // 10: APRENDER
+    "ADMASEATRGHXTAA", // 11
+    "CARRODARSDYXRAA", // 12: CARRO (0..4)
+    "ISLKJPUSAXFDTGA", // 13
+    "BEBENAAAACSABEA"  // 14: BEBE (0..3)
   ].map((r) => r.replace(/\s+/g, "").padEnd(15, "A").slice(0, 15));
 
   const palabras16 = [
