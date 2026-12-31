@@ -314,7 +314,7 @@ function renderEntradaLaberinto() {
   document.getElementById("btnN1").onclick = () => irAPagina(2);
 }
 
-// 3. NIVEL 1: SOPA DE LETRAS (15 palabras, matriz original respetada + ajustes en marcas amarillas)
+// 3. NIVEL 1: SOPA DE LETRAS (SIN TOCAR)
 function renderNivel1Sopa() {
   tituloEl.textContent = "Nivel 1: Sopa de Letras";
   const filasRaw = [
@@ -335,11 +335,6 @@ function renderNivel1Sopa() {
     "ANENAAAACSABEB"
   ].map((r) => r.replace(/\s+/g, "").padEnd(15, "A").slice(0, 15).split(""));
 
-  // Ajustes puntuales en las zonas marcadas (sin mover CARIÑO ni MI VIDA):
-  // - AMOR en fila 13 (col 1..4) o diagonal limpia cerca del cruce
-  // - PICNIC vertical en col 12 (filas 4..9): P, I, C, N, I, C
-  // - CARRO vertical en col 7 (filas 10..14): C, A, R, R, O
-  // - BEBE horizontal en fila 14 (cols 11..14): B, E, B, E
   const setWord = (coords, word) => {
     coords.forEach(([r, c], i) => { filasRaw[r][c] = word[i]; });
   };
@@ -529,138 +524,186 @@ function renderNivel1Sopa() {
   iniciarTimer();
 }
 
-// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-2, 3-4, ..., 49-50) + 2 MIN
+// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-30, DESORDENADOS, ARRASTRE MOUSE Y DEDO)
 function renderNivel2Numeros() {
-  tituloEl.textContent = "Nivel 2: Conectar Números por Pares (1–50)";
-  const TOTAL_PUNTOS = 50;
-  const pts = Array.from({ length: TOTAL_PUNTOS }, (_, i) => {
+  tituloEl.textContent = "Nivel 2: Arrastra y Une Pares (1–30)";
+  const TOTAL_PUNTOS = 30;
+  const TOTAL_PARES = TOTAL_PUNTOS / 2;
+
+  // Coordenadas limpias del corazón (sin encimarse)
+  const coordsCorazon = Array.from({ length: TOTAL_PUNTOS }, (_, i) => {
     const t = (i / TOTAL_PUNTOS) * Math.PI * 2;
-    const jitterR = ((i * 37) % 11) - 5;
-    const baseX = 250 + 16 * Math.pow(Math.sin(t), 3) * 11.2;
-    const baseY = 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 10.8;
-    const nx = (baseX - 250) / 180;
-    const ny = (baseY - 230) / 180;
     return {
-      n: i + 1,
-      x: baseX + nx * jitterR,
-      y: baseY + ny * jitterR
+      x: 260 + 16 * Math.pow(Math.sin(t), 3) * 11.4,
+      y: 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 10.6
     };
   });
 
-  const ordenVisual = pts.map((_, i) => i).sort((a, b) => ((a * 17 + 7) % 50) - ((b * 17 + 7) % 50));
-  const paresCompletos = new Set();
-  let parActivo = 0;
-  let primerSeleccionado = null;
+  // Desordenar qué número (1..30) va en cada posición del corazón (para que no vayan en orden)
+  const numsDesordenados = Array.from({ length: TOTAL_PUNTOS }, (_, i) => i + 1);
+  for (let i = numsDesordenados.length - 1; i > 0; i--) {
+    const j = (i * 13 + 7) % (i + 1);
+    [numsDesordenados[i], numsDesordenados[j]] = [numsDesordenados[j], numsDesordenados[i]];
+  }
+
+  const pts = numsDesordenados.map((n, idx) => ({
+    n,
+    x: coordsCorazon[idx].x,
+    y: coordsCorazon[idx].y
+  }));
+
+  const paresCompletos = new Set(); // guarda 1, 3, 5, ..., 29
+  let parActivo = 1; // empieza en par 1-2
+  let arrastrandoPar = false;
+  let inicioArrastre = null; // n inicial (ej. 1 o 2)
+  let punteroActual = null; // { x, y }
   let segundos = 120;
 
   contenedor.innerHTML = `
     <div class="panel-pagina">
       <div class="hud-fila">
         <span id="timerNum" class="timer-badge">⏱ 02:00</span>
-        <strong id="estadoPar">Une el par: 1 con 2 · Pares: 0/25</strong>
+        <strong id="estadoPar">Arrastra del ${parActivo} al ${parActivo + 1} · Pares: 0/${TOTAL_PARES}</strong>
       </div>
-      <canvas id="canvasPuntos" width="500" height="440" class="media-pagina" style="background:#fff;cursor:pointer"></canvas>
+      <canvas id="canvasPuntos" width="520" height="440" class="media-pagina" style="background:#fff;cursor:grab;touch-action:none"></canvas>
       <button id="btnN3" class="btn-accion" type="button" disabled>Siguiente: 5 Llaves →</button>
       <div id="pierdeNum" class="pierde-box" style="display:none"></div>
     </div>
   `;
-  const c = document.getElementById("canvasPuntos"), ctx = c.getContext("2d"), timerEl = document.getElementById("timerNum");
+
+  const c = document.getElementById("canvasPuntos");
+  const ctx = c.getContext("2d");
+  const timerEl = document.getElementById("timerNum");
+  const estadoEl = document.getElementById("estadoPar");
+
+  const getPos = (e) => {
+    const r = c.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * c.width,
+      y: ((e.clientY - r.top) / r.height) * c.height
+    };
+  };
+
+  const buscarPunto = (x, y, radio = 22) => pts.find((p) => Math.hypot(x - p.x, y - p.y) <= radio) || null;
 
   const dibujar = () => {
     ctx.clearRect(0, 0, c.width, c.height);
 
-    ctx.beginPath();
-    for (let i = 0; i <= 120; i++) {
-      const t = (i / 120) * Math.PI * 2;
-      const x = 250 + 16 * Math.pow(Math.sin(t), 3) * 11.2;
-      const y = 230 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 10.8;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = "rgba(217, 17, 36, 0.35)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    paresCompletos.forEach((idxPar) => {
-      const p1 = pts[idxPar];
-      const p2 = pts[idxPar + 1];
+    // Pares ya unidos
+    paresCompletos.forEach((base) => {
+      const p1 = pts.find((p) => p.n === base);
+      const p2 = pts.find((p) => p.n === base + 1);
+      if (!p1 || !p2) return;
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.strokeStyle = "#d91124";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 4;
       ctx.stroke();
     });
 
-    ordenVisual.forEach((i) => {
-      const p = pts[i];
-      const esParHecho = paresCompletos.has(i) || paresCompletos.has(i - 1);
-      const esActivo = (i === parActivo || i === parActivo + 1) && parActivo < TOTAL_PUNTOS;
-      const esPrimero = primerSeleccionado === i;
+    // Línea temporal mientras se arrastra
+    if (arrastrandoPar && inicioArrastre && punteroActual) {
+      const pIni = pts.find((p) => p.n === inicioArrastre);
+      if (pIni) {
+        ctx.beginPath();
+        ctx.moveTo(pIni.x, pIni.y);
+        ctx.lineTo(punteroActual.x, punteroActual.y);
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Círculos de números
+    pts.forEach((p) => {
+      const basePar = p.n % 2 === 1 ? p.n : p.n - 1;
+      const hecho = paresCompletos.has(basePar);
+      const activo = parActivo <= TOTAL_PUNTOS - 1 && (p.n === parActivo || p.n === parActivo + 1);
+      const esInicio = inicioArrastre === p.n;
 
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 10.5, 0, Math.PI * 2);
-      ctx.fillStyle = esPrimero ? "#22c55e" : esParHecho ? "#d91124" : esActivo ? "#ff9f1c" : "#f2849e";
+      ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
+      ctx.fillStyle = esInicio ? "#22c55e" : hecho ? "#d91124" : activo ? "#ff9f1c" : "#f2849e";
       ctx.fill();
-      ctx.lineWidth = esPrimero || esActivo ? 2.5 : 1;
+      ctx.lineWidth = esInicio || activo ? 3 : 1.4;
       ctx.strokeStyle = "#111";
       ctx.stroke();
 
       ctx.fillStyle = "#111";
-      ctx.font = "bold 9.5px sans-serif";
+      ctx.font = "bold 11px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(p.n, p.x, p.y);
     });
 
-    const totalPares = paresCompletos.size;
-    const estadoEl = document.getElementById("estadoPar");
-    if (totalPares >= 25) {
-      estadoEl.textContent = "¡Completado! Pares: 25/25";
+    const totalHechos = paresCompletos.size;
+    if (totalHechos >= TOTAL_PARES) {
+      estadoEl.textContent = `¡Completado! Pares: ${TOTAL_PARES}/${TOTAL_PARES}`;
       document.getElementById("btnN3").disabled = false;
       limpiarTimers();
     } else {
-      estadoEl.textContent = `Une el par: ${parActivo + 1} con ${parActivo + 2} · Pares: ${totalPares}/25`;
+      estadoEl.textContent = `Arrastra del ${parActivo} al ${parActivo + 1} · Pares: ${totalHechos}/${TOTAL_PARES}`;
     }
   };
 
-  c.onclick = (e) => {
-    if (parActivo >= TOTAL_PUNTOS) return;
-    const r = c.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / r.width) * c.width;
-    const y = ((e.clientY - r.top) / r.height) * c.height;
-
-    const idxTocado = pts.findIndex((p) => Math.hypot(x - p.x, y - p.y) <= 16);
-    if (idxTocado === -1) return;
-
-    const a = parActivo;
-    const b = parActivo + 1;
-
-    if (primerSeleccionado === null) {
-      if (idxTocado === a || idxTocado === b) {
-        primerSeleccionado = idxTocado;
-        dibujar();
-      }
-    } else {
-      if (idxTocado !== primerSeleccionado && (idxTocado === a || idxTocado === b)) {
-        paresCompletos.add(a);
-        parActivo += 2;
-        primerSeleccionado = null;
-        dibujar();
-      } else {
-        primerSeleccionado = null;
-        dibujar();
-      }
+  const completarSiCoincide = (x, y) => {
+    if (!arrastrandoPar || inicioArrastre === null) return;
+    const pFin = buscarPunto(x, y, 24);
+    const objetivo = inicioArrastre === parActivo ? parActivo + 1 : parActivo;
+    if (pFin && pFin.n === objetivo) {
+      paresCompletos.add(parActivo);
+      parActivo += 2;
     }
+    arrastrandoPar = false;
+    inicioArrastre = null;
+    punteroActual = null;
+    dibujar();
   };
+
+  c.addEventListener("pointerdown", (e) => {
+    if (parActivo > TOTAL_PUNTOS - 1) return;
+    e.preventDefault();
+    c.setPointerCapture(e.pointerId);
+    const pos = getPos(e);
+    const tocado = buscarPunto(pos.x, pos.y, 24);
+    if (tocado && (tocado.n === parActivo || tocado.n === parActivo + 1)) {
+      arrastrandoPar = true;
+      inicioArrastre = tocado.n;
+      punteroActual = pos;
+      dibujar();
+    }
+  });
+
+  c.addEventListener("pointermove", (e) => {
+    if (!arrastrandoPar) return;
+    e.preventDefault();
+    punteroActual = getPos(e);
+    dibujar();
+  });
+
+  const terminarArrastre = (e) => {
+    if (!arrastrandoPar) return;
+    e.preventDefault();
+    const pos = getPos(e);
+    completarSiCoincide(pos.x, pos.y);
+  };
+
+  c.addEventListener("pointerup", terminarArrastre);
+  c.addEventListener("pointercancel", () => {
+    arrastrandoPar = false;
+    inicioArrastre = null;
+    punteroActual = null;
+    dibujar();
+  });
 
   const iniciar = () => {
     limpiarTimers();
     segundos = 120;
     timerId = setInterval(() => {
-      if (paresCompletos.size >= 25) return limpiarTimers();
+      if (paresCompletos.size >= TOTAL_PARES) return limpiarTimers();
       segundos--;
       timerEl.textContent = `⏱ ${String(Math.floor(segundos / 60)).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`;
       timerEl.classList.toggle("urgente", segundos <= 20);
@@ -668,8 +711,10 @@ function renderNivel2Numeros() {
         limpiarTimers();
         crearBloquePierde("pierdeNum", () => {
           paresCompletos.clear();
-          parActivo = 0;
-          primerSeleccionado = null;
+          parActivo = 1;
+          arrastrandoPar = false;
+          inicioArrastre = null;
+          punteroActual = null;
           dibujar();
           iniciar();
         }, null, "numeros");
@@ -678,7 +723,8 @@ function renderNivel2Numeros() {
   };
 
   document.getElementById("btnN3").onclick = () => irAPagina(4);
-  dibujar(); iniciar();
+  dibujar();
+  iniciar();
 }
 
 // 5. NIVEL 3: 5 LLAVES CON LINTERNA (2 MIN + PANTALLA PIERDE)
