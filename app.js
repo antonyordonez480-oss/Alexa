@@ -256,16 +256,6 @@ if (!badgeVidasGlobal && navFlotante) {
   navFlotante.prepend(badgeVidasGlobal);
 }
 
-let btnSaltar = document.getElementById("btnSaltarNivel");
-if (!btnSaltar && navFlotante) {
-  btnSaltar = document.createElement("button");
-  btnSaltar.id = "btnSaltarNivel";
-  btnSaltar.type = "button";
-  btnSaltar.className = "btn-nav";
-  btnSaltar.textContent = "⏭ Saltar nivel";
-  navFlotante.appendChild(btnSaltar);
-}
-
 const LLAVES_FIJAS = [
   { id: 1, x: 14, y: 20 },
   { id: 2, x: 84, y: 18 },
@@ -333,7 +323,6 @@ function irAPagina(idx) {
 
 btnAnt.addEventListener("click", () => irAPagina(paginaActual - 1));
 btnSig.addEventListener("click", () => irAPagina(paginaActual + 1));
-if (btnSaltar) btnSaltar.addEventListener("click", () => irAPagina(paginaActual + 1));
 
 function renderFinalCorazonTeAmo() {
   document.body.classList.add("modo-final");
@@ -394,7 +383,6 @@ function renderPagina() {
   actualizarVidasUI();
   btnAnt.disabled = paginaActual === 0;
   btnSig.disabled = paginaActual === TOTAL_PAGINAS - 1;
-  if (btnSaltar) btnSaltar.disabled = paginaActual === TOTAL_PAGINAS - 1;
   subtituloEl.textContent = `Antony y Alexa · Página ${paginaActual + 1} de ${TOTAL_PAGINAS}`;
 
   if (paginaActual === 12) {
