@@ -524,49 +524,36 @@ function renderNivel1Sopa() {
   iniciarTimer();
 }
 
-// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (1-30, CORAZÓN GRANDE, DESORDENADOS Y SIN ENCIMARSE)
+// 4. NIVEL 2: CONECTAR NÚMEROS POR PARES (CORAZÓN GRANDE, 30 PUNTOS SOBRE LA LÍNEA, SIN ANARANJADO)
 function renderNivel2Numeros() {
   tituloEl.textContent = "Nivel 2: Arrastra y Une Pares (1–30)";
   const TOTAL_PUNTOS = 30;
   const TOTAL_PARES = TOTAL_PUNTOS / 2;
-  const W = 680;
-  const H = 500;
+  const W = 820;
+  const H = 580;
 
-  // Barajado real (Fisher-Yates) de los números 1..30
-  const numsDesordenados = Array.from({ length: TOTAL_PUNTOS }, (_, i) => i + 1);
-  for (let i = numsDesordenados.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [numsDesordenados[i], numsDesordenados[j]] = [numsDesordenados[j], numsDesordenados[i]];
-  }
+  const puntoCorazon = (t) => ({
+    x: W / 2 + 16 * Math.pow(Math.sin(t), 3) * 21.5,
+    y: H / 2 + 26 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 16.5
+  });
 
-  // Generar 30 posiciones separadas (sin encimarse) dentro de todo el canvas grande
+  // 30 puntos repartidos a lo largo de la silueta del corazón (evitando el pico inferior muy apretado)
   const posiciones = [];
-  const margen = 42;
-  const distMin = 66;
-  let intentos = 0;
-
-  while (posiciones.length < TOTAL_PUNTOS && intentos < 8000) {
-    intentos++;
-    const x = margen + Math.random() * (W - margen * 2);
-    const y = margen + Math.random() * (H - margen * 2);
-    const choca = posiciones.some((p) => Math.hypot(x - p.x, y - p.y) < distMin);
-    if (!choca) posiciones.push({ x, y });
+  let i = 0;
+  while (posiciones.length < TOTAL_PUNTOS && i < 2000) {
+    const t = (i / 480) * Math.PI * 2;
+    const p = puntoCorazon(t);
+    const lejosDelFondo = Math.abs(t - Math.PI) > 0.08;
+    const separado = posiciones.every((prev) => Math.hypot(p.x - prev.x, p.y - prev.y) >= 44);
+    if (lejosDelFondo && separado) posiciones.push(p);
+    i++;
   }
 
-  // Respaldo en cuadrícula dispersa por si acaso algún navegador tarda
-  if (posiciones.length < TOTAL_PUNTOS) {
-    posiciones.length = 0;
-    const cols = 6, rows = 5;
-    const stepX = (W - margen * 2) / (cols - 1);
-    const stepY = (H - margen * 2) / (rows - 1);
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        posiciones.push({
-          x: margen + c * stepX + (Math.random() * 14 - 7),
-          y: margen + r * stepY + (Math.random() * 14 - 7)
-        });
-      }
-    }
+  // Barajar números 1..30 para que ella los busque
+  const numsDesordenados = Array.from({ length: TOTAL_PUNTOS }, (_, idx) => idx + 1);
+  for (let k = numsDesordenados.length - 1; k > 0; k--) {
+    const j = Math.floor(Math.random() * (k + 1));
+    [numsDesordenados[k], numsDesordenados[j]] = [numsDesordenados[j], numsDesordenados[k]];
   }
 
   const pts = numsDesordenados.map((n, idx) => ({
@@ -575,8 +562,8 @@ function renderNivel2Numeros() {
     y: posiciones[idx].y
   }));
 
-  const paresCompletos = new Set(); // guarda 1, 3, 5, ..., 29
-  let parActivo = 1; // empieza en par 1-2
+  const paresCompletos = new Set(); // 1, 3, 5, ..., 29
+  let parActivo = 1;
   let arrastrandoPar = false;
   let inicioArrastre = null;
   let punteroActual = null;
@@ -588,7 +575,7 @@ function renderNivel2Numeros() {
         <span id="timerNum" class="timer-badge">⏱ 02:00</span>
         <strong id="estadoPar">Arrastra del ${parActivo} al ${parActivo + 1} · Pares: 0/${TOTAL_PARES}</strong>
       </div>
-      <canvas id="canvasPuntos" width="${W}" height="${H}" class="media-pagina" style="background:#fff;cursor:grab;touch-action:none;max-width:680px;max-height:500px"></canvas>
+      <canvas id="canvasPuntos" width="${W}" height="${H}" class="media-pagina media-corazon" style="background:#fff;cursor:grab;touch-action:none"></canvas>
       <button id="btnN3" class="btn-accion" type="button" disabled>Siguiente: 5 Llaves →</button>
       <div id="pierdeNum" class="pierde-box" style="display:none"></div>
     </div>
@@ -607,34 +594,30 @@ function renderNivel2Numeros() {
     };
   };
 
-  const buscarPunto = (x, y, radio = 26) => pts.find((p) => Math.hypot(x - p.x, y - p.y) <= radio) || null;
+  const buscarPunto = (x, y, radio = 28) => pts.find((p) => Math.hypot(x - p.x, y - p.y) <= radio) || null;
 
   const dibujarCorazonFondo = () => {
     ctx.save();
     ctx.beginPath();
-    for (let i = 0; i <= 140; i++) {
-      const t = (i / 140) * Math.PI * 2;
-      const x = W / 2 + 16 * Math.pow(Math.sin(t), 3) * 18.5;
-      const y = H / 2 + 18 - (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 13.8;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    for (let s = 0; s <= 220; s++) {
+      const t = (s / 220) * Math.PI * 2;
+      const p = puntoCorazon(t);
+      if (s === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
     }
     ctx.closePath();
     ctx.fillStyle = "rgba(242, 132, 158, 0.14)";
     ctx.fill();
-    ctx.strokeStyle = "rgba(217, 17, 36, 0.25)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(217, 17, 36, 0.35)";
+    ctx.lineWidth = 4;
     ctx.stroke();
     ctx.restore();
   };
 
   const dibujar = () => {
     ctx.clearRect(0, 0, c.width, c.height);
-
-    // Corazón grande decorativo de fondo
     dibujarCorazonFondo();
 
-    // Pares ya unidos
     paresCompletos.forEach((base) => {
       const p1 = pts.find((p) => p.n === base);
       const p2 = pts.find((p) => p.n === base + 1);
@@ -647,7 +630,6 @@ function renderNivel2Numeros() {
       ctx.stroke();
     });
 
-    // Línea temporal mientras se arrastra
     if (arrastrandoPar && inicioArrastre && punteroActual) {
       const pIni = pts.find((p) => p.n === inicioArrastre);
       if (pIni) {
@@ -655,25 +637,23 @@ function renderNivel2Numeros() {
         ctx.moveTo(pIni.x, pIni.y);
         ctx.lineTo(punteroActual.x, punteroActual.y);
         ctx.strokeStyle = "#22c55e";
-        ctx.lineWidth = 3.5;
-        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 4;
+        ctx.setLineDash([7, 5]);
         ctx.stroke();
         ctx.setLineDash([]);
       }
     }
 
-    // Círculos de números
     pts.forEach((p) => {
       const basePar = p.n % 2 === 1 ? p.n : p.n - 1;
       const hecho = paresCompletos.has(basePar);
-      const activo = parActivo <= TOTAL_PUNTOS - 1 && (p.n === parActivo || p.n === parActivo + 1);
       const esInicio = inicioArrastre === p.n;
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
-      ctx.fillStyle = esInicio ? "#22c55e" : hecho ? "#d91124" : activo ? "#ff9f1c" : "#f2849e";
+      ctx.fillStyle = esInicio ? "#22c55e" : hecho ? "#d91124" : "#f2849e";
       ctx.fill();
-      ctx.lineWidth = esInicio || activo ? 3 : 1.5;
+      ctx.lineWidth = esInicio ? 3 : 1.6;
       ctx.strokeStyle = "#111";
       ctx.stroke();
 
@@ -696,7 +676,7 @@ function renderNivel2Numeros() {
 
   const completarSiCoincide = (x, y) => {
     if (!arrastrandoPar || inicioArrastre === null) return;
-    const pFin = buscarPunto(x, y, 28);
+    const pFin = buscarPunto(x, y, 30);
     const objetivo = inicioArrastre === parActivo ? parActivo + 1 : parActivo;
     if (pFin && pFin.n === objetivo) {
       paresCompletos.add(parActivo);
@@ -713,7 +693,7 @@ function renderNivel2Numeros() {
     e.preventDefault();
     c.setPointerCapture(e.pointerId);
     const pos = getPos(e);
-    const tocado = buscarPunto(pos.x, pos.y, 28);
+    const tocado = buscarPunto(pos.x, pos.y, 30);
     if (tocado && (tocado.n === parActivo || tocado.n === parActivo + 1)) {
       arrastrandoPar = true;
       inicioArrastre = tocado.n;
